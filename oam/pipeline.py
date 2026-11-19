@@ -7,7 +7,7 @@ PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Boar
   * Warm-up: output invalid for the first 120 s (the paper's run-in exclusion).
 """
 from __future__ import annotations
-import time, logging
+import time, logging, queue
 from dataclasses import dataclass
 import numpy as np
 from . import __version__
@@ -28,13 +28,15 @@ class Derivation:
 
 class Monitor:
     def __init__(self, source, derivations, store=None, recorder=None, channel_names=None,
-                 max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None):
+                 max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None, on_samples=None):
         self.src, self.der, self.store, self.rec = source, list(derivations), store, recorder
         self.fs = int(source.fs)
         self.names = channel_names or [f"ch{i + 1}" for i in range(source.n_ch)]
         self.engines = {d.name: OpenIBIS() for d in self.der}
         self.rs = {d.name: StreamResampler(self.fs, FS_ALG) for d in self.der}
         self.max_abs, self.hold, self.on_result = max_abs_uv, artefact_hold_s, on_result
+        self.on_samples = on_samples          # optional: on_samples(name, x_128hz) for displays
+        self._events = queue.Queue()          # events requested from other threads (e.g. a GUI)
         self.t_samples, self._last_pkt, self._gapfill = 0, None, True
         self._step_checked = False
         self.stats = dict(lost=0, artefact_chunks=0, epochs=0)
@@ -49,6 +51,18 @@ class Monitor:
         if self.rec: self.rec.annotate(t, f"{code} {text}".strip())
         try: self.src.mark(EVENT_CODES.get(code, 0))
         except Exception: pass
+
+    def request_event(self, code, text=""):
+        """Thread-safe: ask the acquisition thread to record an event at the next opportunity."""
+        self._events.put((code, text))
+
+    def _drain_events(self):
+        while True:
+            try:
+                code, text = self._events.get_nowait()
+            except queue.Empty:
+                return
+            self.mark_event(code, text)
 
     def _quality(self, name, x):
         bad = False
@@ -85,7 +99,10 @@ class Monitor:
         for d in self.der:
             x = data[d.pos] - (data[d.neg] if d.neg is not None else 0.0)
             self._quality(d.name, x)
-            for r in self.engines[d.name].push(self.rs[d.name].push(x)):
+            y = self.rs[d.name].push(x)
+            if self.on_samples and y.size:
+                self.on_samples(d.name, y)
+            for r in self.engines[d.name].push(y):
                 self.stats["epochs"] += 1
                 self.latest[d.name] = r
                 if self.store: self.store.add_epoch(d.name, r)
@@ -106,6 +123,7 @@ class Monitor:
             while True:
                 if stop is not None and stop.is_set(): break
                 if duration_s is not None and self.stream_time() >= duration_s: break
+                self._drain_events()
                 ch = self.src.read()
                 if ch is None: break
                 if ch.data.shape[1] == 0:

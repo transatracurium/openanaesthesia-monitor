@@ -20,7 +20,7 @@ Openness is necessary here but not sufficient: a transparent algorithm still nee
 | OpenIBIS (open reimplementation of a BIS-like index, after Connor 2022) | Written and matches a literal port of the paper's listing. Not compared with the author's output or real BIS values. |
 | Storage: SQLite metrics, events, quality; raw EEG as EDF+ | Written; EDF+ writer not yet exercised here. |
 | Event marking (induction, intubation, incision, stimulus, etc.) | Written. |
-| Dashboard (raw EEG, DSA, trends) | Planned. |
+| Dashboard (raw EEG, DSA with the 30-47 Hz band marked, index and components, trend, event buttons) | Written (`python -m oam.dashboard`). The data behind it is tested; the window itself has not yet been run on a real screen. |
 | Kugler staging, SEF, EMG, ECG/HRV | Planned. |
 | OpenNOL (open nociception index) | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
 | Cerebral oximetry | Planned. |
@@ -32,6 +32,8 @@ pip install -r requirements.txt
 python -m pytest -q                                              # tests, no hardware needed
 python -m oam.run --board synthetic --duration 400 --out ./demo  # synthetic EEG, no hardware
 python -m oam.run --board cyton --port /dev/ttyUSB0 --out ./case001   # Cyton via BrainFlow, research use only
+python -m oam.dashboard --board synthetic --realtime              # live display, no hardware
+python -m oam.snapshot --out demo.png                            # draw the dashboard layout to a PNG
 ```
 
 Output is written to the chosen folder: `oam.db` (SQLite: OpenIBIS depth, burst-suppression ratio, components, weights, validity flags, events, signal quality) and `raw.edf` (the raw EEG, so every score can be recomputed offline). The synthetic demo's values are not calibrated physiology and mean nothing clinically.

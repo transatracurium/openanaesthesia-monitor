@@ -1,0 +1,185 @@
+"""
+dashboard.py - live display (PyQt6 + pyqtgraph). RESEARCH USE ONLY.
+
+    python -m oam.dashboard --board synthetic --realtime            # no hardware needed
+    python -m oam.dashboard --board cyton --port /dev/ttyUSB0 --out ./case001
+
+Layout (OAM specification section 14, for the modules that exist so far): per derivation a
+tile with the index and its components, a DSA with the 30-47 Hz band marked, an
+index/BSR trend, and the raw EEG. Buttons mark events. Invalid values are shown greyed and
+labelled INVALID, never hidden or replaced (PHIL-005).
+
+STATUS: the data layer behind this window (oam.display, oam.dsa) is tested without a screen.
+This window itself has NOT been run on a real display yet - expect first-run fixes.
+Kugler staging, EMG, OpenNOL and cerebral oximetry tiles do not exist yet.
+"""
+from __future__ import annotations
+import argparse
+import sys
+import threading
+from pathlib import Path
+
+import numpy as np
+
+from .display import DisplayBuffer, colour_lut, DSA_DB_RANGE
+from .pipeline import Monitor, Derivation, EVENT_CODES
+from .sources import BrainFlowSource, SyntheticSource
+from .storage import SQLiteStore, make_recorder
+
+REFRESH_MS = 200          # 5 frames per second is ample for a 0.5 s update rate
+
+
+def build_monitor(args, buf):
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if args.board == "synthetic":
+        src = SyntheticSource([("awake", 150), ("sedated", 150), ("ga", 600)], realtime=args.realtime)
+    else:
+        src = BrainFlowSource("synthetic" if args.board == "bf-synthetic" else args.board, args.port)
+    ders = []
+    for s in (args.derivation or ["L:0", "R:1"]):
+        p = s.split(":")
+        ders.append(Derivation(p[0], int(p[1]), int(p[2]) if len(p) > 2 else None))
+    names = [f"ch{i + 1}" for i in range(src.n_ch)]
+    rec, _ = make_recorder(out, names, src.fs, prefer_edf=not args.no_edf)
+    mon = Monitor(src, ders, SQLiteStore(out / "oam.db"), rec, names,
+                  on_result=buf.on_result, on_samples=buf.on_samples)
+    return mon, [d.name for d in ders]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="OAM live dashboard (research use only)")
+    ap.add_argument("--board", default="synthetic", help="cyton | cyton_daisy | ganglion | bf-synthetic | synthetic")
+    ap.add_argument("--port", default=None)
+    ap.add_argument("--out", default="oam_session")
+    ap.add_argument("--derivation", action="append", default=None)
+    ap.add_argument("--realtime", action="store_true", help="(synthetic) run at real-time speed")
+    ap.add_argument("--no-edf", action="store_true")
+    ap.add_argument("--auto-quit", type=float, default=None, help="close the window after this many seconds (smoke test)")
+    args = ap.parse_args(argv)
+
+    try:
+        import pyqtgraph as pg
+        from pyqtgraph.Qt import QtCore, QtWidgets, QtGui
+    except ImportError:
+        sys.exit("The dashboard needs PyQt6 and pyqtgraph:  pip install PyQt6 pyqtgraph")
+
+    pg.setConfigOptions(imageAxisOrder="row-major", antialias=False, background="w", foreground="k")
+
+    # the buffer needs the derivation names before the monitor exists
+    names = [(s.split(":")[0]) for s in (args.derivation or ["L:0", "R:1"])]
+    buf = DisplayBuffer(names)
+    mon, names = build_monitor(args, buf)
+    stop = threading.Event()
+    worker = threading.Thread(target=lambda: mon.run(None, stop), daemon=True, name="oam-acquisition")
+
+    app = QtWidgets.QApplication(sys.argv[:1])
+    win = QtWidgets.QWidget()
+    win.setWindowTitle("OpenAnaesthesia Monitor - RESEARCH USE ONLY")
+    root = QtWidgets.QVBoxLayout(win)
+
+    banner = QtWidgets.QLabel("RESEARCH USE ONLY - NOT A MEDICAL DEVICE - DO NOT USE TO GUIDE PATIENT CARE")
+    banner.setStyleSheet("background:#8b0000;color:white;font-weight:bold;padding:4px;")
+    banner.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+    root.addWidget(banner)
+
+    lut = np.zeros((256, 4), np.uint8)
+    lut[:, :3] = colour_lut()
+    lut[:, 3] = 255
+
+    cols = QtWidgets.QHBoxLayout()
+    root.addLayout(cols, 1)
+    parts = {}
+    for n in names:
+        col = QtWidgets.QVBoxLayout()
+        cols.addLayout(col, 1)
+        tile = QtWidgets.QLabel(f"{n}: waiting for data")
+        tile.setStyleSheet("font-size:28px;font-weight:bold;")
+        detail = QtWidgets.QLabel("")
+        detail.setStyleSheet("font-size:12px;")
+        col.addWidget(tile)
+        col.addWidget(detail)
+
+        dsa_plot = pg.PlotWidget(title=f"DSA {n}  (dashed lines: 30 and 47 Hz)")
+        dsa_img = pg.ImageItem()
+        dsa_img.setLookupTable(lut)
+        dsa_img.setLevels(DSA_DB_RANGE)
+        dsa_plot.addItem(dsa_img)
+        for fl in (30, 47):
+            dsa_plot.addItem(pg.InfiniteLine(pos=fl, angle=0, pen=pg.mkPen("w", style=QtCore.Qt.PenStyle.DashLine)))
+        dsa_plot.setLabel("left", "Hz")
+        dsa_plot.setLabel("bottom", "minutes (0 = now)")
+        col.addWidget(dsa_plot, 3)
+
+        trend = pg.PlotWidget(title="OpenIBIS-R (black) and BSR % (red); invalid values not drawn")
+        trend.setYRange(0, 100)
+        c_idx = trend.plot(pen=pg.mkPen("k", width=2))
+        c_bsr = trend.plot(pen=pg.mkPen("r"))
+        col.addWidget(trend, 2)
+
+        raw = pg.PlotWidget(title="raw EEG, last 10 s (uV)")
+        c_raw = raw.plot(pen=pg.mkPen("k", width=1))
+        col.addWidget(raw, 2)
+        parts[n] = dict(tile=tile, detail=detail, dsa_img=dsa_img, dsa_plot=dsa_plot,
+                        c_idx=c_idx, c_bsr=c_bsr, c_raw=c_raw)
+
+    row = QtWidgets.QHBoxLayout()
+    root.addLayout(row)
+    row.addWidget(QtWidgets.QLabel("Mark event:"))
+    last_event = QtWidgets.QLabel("")
+    labels = dict(IND="Induction", INT="Intubation", INC="Incision", PIN="Pin / stimulus",
+                  STIM="Stimulus", CLOS="Closure", EXT="Extubation")
+    for code in EVENT_CODES:
+        b = QtWidgets.QPushButton(labels.get(code, code))
+        b.clicked.connect(lambda _=False, c=code: (mon.request_event(c), buf.add_event(mon.stream_time(), c),
+                                                   last_event.setText(f"last event: {c} at {mon.stream_time():.0f} s")))
+        row.addWidget(b)
+    row.addWidget(last_event)
+    row.addStretch(1)
+
+    def refresh():
+        s = buf.snapshot()
+        for n in names:
+            p = parts[n]
+            r = s["latest"].get(n)
+            if r is not None:
+                if r.valid:
+                    p["tile"].setText(f"{n}   OpenIBIS-R {r.depth:5.1f}   BSR {r.bsr:.0f}%")
+                    p["tile"].setStyleSheet("font-size:28px;font-weight:bold;color:black;")
+                else:
+                    p["tile"].setText(f"{n}   OpenIBIS-R --   INVALID")
+                    p["tile"].setStyleSheet("font-size:28px;font-weight:bold;color:grey;")
+                p["detail"].setText(
+                    f"sedation {r.c_sedation_db:.1f} dB | general {r.c_general_db:.1f} dB | low/mid {r.c_lowmid_db:.1f} dB | "
+                    f"weights gen {r.general_weight:.2f} bsr {r.bsr_weight:.2f} | window {r.n_window_epochs} epochs"
+                    f"{' | K-complex detected' if r.sawtooth else ''}{'' if r.psd_available else ' | no spectrum (burst suppression)'}")
+            m = s["dsa"][n]
+            span_min = m.shape[1] / 60.0
+            p["dsa_img"].setImage(m, autoLevels=False)
+            p["dsa_img"].setRect(QtCore.QRectF(-span_min, s["freqs"][0], span_min, s["freqs"][-1] - s["freqs"][0]))
+            tr = s["trend"][n]
+            if tr.size:
+                t_now = tr[-1, 0]
+                x = (tr[:, 0] - t_now) / 60.0
+                p["c_idx"].setData(x, np.where(tr[:, 3] > 0, tr[:, 1], np.nan), connect="finite")
+                p["c_bsr"].setData(x, tr[:, 2])
+            raw = s["raw"][n]
+            p["c_raw"].setData(np.arange(raw.size) / 128.0, raw)
+
+    timer = QtCore.QTimer()
+    timer.timeout.connect(refresh)
+    timer.start(REFRESH_MS)
+
+    if args.auto_quit:
+        QtCore.QTimer.singleShot(int(args.auto_quit * 1000), app.quit)
+    worker.start()
+    win.resize(1500, 950)
+    win.show()
+    code = app.exec()
+    stop.set()
+    worker.join(timeout=5)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

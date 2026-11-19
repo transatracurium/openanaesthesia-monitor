@@ -3,3 +3,6 @@ scipy
 brainflow      # hardware access: OpenBCI Cyton / Cyton+Daisy / Ganglion (not installed in the build sandbox)
 pyedflib       # EDF+ raw recording (optional; falls back to .npy chunks)
 pytest         # tests
+matplotlib     # snapshot figures (and tests)
+PyQt6          # live dashboard (optional)
+pyqtgraph      # live dashboard (optional)

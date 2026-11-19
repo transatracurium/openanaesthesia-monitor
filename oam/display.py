@@ -1,0 +1,79 @@
+"""
+display.py - thread-safe display state shared between the acquisition thread (writer) and
+a GUI or snapshot renderer (reader). No GUI code here, so it is tested without a screen.
+
+Holds, per derivation: the last `raw_s` seconds of 128 Hz EEG, a rolling DSA matrix, the
+index/BSR trend, and the latest OpenIBIS result with all its components.
+"""
+from __future__ import annotations
+import threading
+from collections import deque
+import numpy as np
+from .dsa import DsaEngine
+
+FS = 128
+
+
+class DisplayBuffer:
+    def __init__(self, names, raw_s=10, dsa_minutes=20, trend_minutes=60):
+        self.names = list(names)
+        self.raw_n = int(raw_s * FS)
+        self._lock = threading.Lock()
+        self._eng = {n: DsaEngine(FS) for n in self.names}
+        self.freqs = self._eng[self.names[0]].freqs
+        self.dsa_cols = int(dsa_minutes * 60)                       # 1 s per column
+        self._raw = {n: np.zeros(0) for n in self.names}
+        self._dsa = {n: np.full((self.freqs.size, self.dsa_cols), np.nan) for n in self.names}
+        self._dsa_t = {n: 0.0 for n in self.names}                   # stream time of newest column
+        self._trend = {n: deque(maxlen=int(trend_minutes * 60 * 2)) for n in self.names}
+        self._latest = {}
+        self._events = []
+
+    # ---- writer side (acquisition thread) --------------------------------------
+    def on_samples(self, name, x):
+        with self._lock:
+            r = np.concatenate((self._raw[name], x))
+            self._raw[name] = r[-self.raw_n:]
+            for t, row in self._eng[name].push(x):
+                m = self._dsa[name]
+                m[:, :-1] = m[:, 1:]
+                m[:, -1] = row
+                self._dsa_t[name] = t
+
+    def on_result(self, name, r):
+        with self._lock:
+            self._latest[name] = r
+            self._trend[name].append((r.t_data_end_s, r.depth, r.bsr, r.valid))
+
+    def add_event(self, t, code):
+        with self._lock:
+            self._events.append((t, code))
+
+    # ---- reader side (GUI thread) ----------------------------------------------
+    def snapshot(self):
+        """A consistent copy of everything a display needs."""
+        with self._lock:
+            return dict(
+                freqs=self.freqs.copy(),
+                raw={n: self._raw[n].copy() for n in self.names},
+                dsa={n: self._dsa[n].copy() for n in self.names},
+                dsa_t={n: self._dsa_t[n] for n in self.names},
+                trend={n: np.array(self._trend[n], float).reshape(-1, 4) for n in self.names},
+                latest=dict(self._latest),
+                events=list(self._events),
+            )
+
+
+# DSA colour scale required by the specification: blue -> green -> yellow -> red.
+COLOUR_STOPS = [(0.0, (0, 0, 160)), (0.33, (0, 170, 60)), (0.66, (240, 220, 0)), (1.0, (220, 0, 0))]
+DSA_DB_RANGE = (-10.0, 30.0)     # display range of the DSA in dB (uV^2/Hz); adjustable in the GUI
+
+
+def colour_lut(n=256):
+    """n x 3 uint8 lookup table interpolating COLOUR_STOPS."""
+    xs = [s[0] for s in COLOUR_STOPS]
+    out = np.zeros((n, 3), np.uint8)
+    u = np.linspace(0, 1, n)
+    for c in range(3):
+        out[:, c] = np.interp(u, xs, [s[1][c] for s in COLOUR_STOPS]).round()
+    return out
