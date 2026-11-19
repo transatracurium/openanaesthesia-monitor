@@ -56,6 +56,8 @@ tests/          unit and end-to-end tests
 docs/spec/      OAM specification (v0.1 draft) and philosophy section (v0.2 draft)
 docs/governance/ algorithmovigilance lifecycle and governance (v0.1 draft)
 docs/engine/    verification status of the engine
+docs/hardware/  Phase 1 hardware diagram
+docs/getting-started.md  setup guide: parcels to first recording
 THIRD_PARTY.md  third-party code, papers and licence status
 ```
 
