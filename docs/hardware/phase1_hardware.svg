@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 620" width="1040" height="620" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
   <title id="t">OAM Phase 1 hardware: signal path from electrodes to display</title>
-  <desc id="d">Electrodes connect by snap cables to a battery-powered OpenBCI Cyton board. A 2.4 GHz radio link carries data to a USB dongle on a Raspberry Pi 5, which drives a touchscreen. A dashed line marks the isolation barrier between the patient side and the mains-powered side.</desc>
+  <desc id="d">Electrodes connect by snap cables to a battery-powered OpenBCI Cyton board. A 2.4 GHz radio link carries data to a USB dongle on a CM5, which drives a screen. A dashed line marks the isolation barrier between the patient side and the mains-powered side.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
@@ -71,37 +71,37 @@
 
   <!-- pi -->
   <rect x="700" y="100" width="300" height="270" rx="6" class="pwr"/>
-  <text x="850" y="124" text-anchor="middle" class="b">Raspberry Pi 5 (8 GB)</text>
+  <text x="850" y="124" text-anchor="middle" class="b">Pi Compute Module 5 (8 GB) on IO Board</text>
   <text x="850" y="148" text-anchor="middle" class="t">runs the OAM software:</text>
   <text x="850" y="168" text-anchor="middle" class="s">BrainFlow, gap fill, 128 Hz resampling,</text>
   <text x="850" y="184" text-anchor="middle" class="s">OpenIBIS-R, DSA, storage, dashboard</text>
   <rect x="720" y="204" width="125" height="52" rx="4" class="box"/>
-  <text x="782" y="226" text-anchor="middle" class="t">Active cooler</text>
-  <text x="782" y="244" text-anchor="middle" class="s">fan + heatsink</text>
+  <text x="782" y="226" text-anchor="middle" class="t">Passive cooler</text>
+  <text x="782" y="244" text-anchor="middle" class="s">heatsink</text>
   <rect x="855" y="204" width="125" height="52" rx="4" class="box"/>
   <text x="917" y="226" text-anchor="middle" class="t">NVMe SSD</text>
-  <text x="917" y="244" text-anchor="middle" class="s">via M.2 HAT+</text>
+  <text x="917" y="244" text-anchor="middle" class="s">in IO Board M.2 slot</text>
   <rect x="720" y="268" width="125" height="52" rx="4" class="box"/>
   <text x="782" y="290" text-anchor="middle" class="t">microSD</text>
-  <text x="782" y="308" text-anchor="middle" class="s">first install</text>
+  <text x="782" y="308" text-anchor="middle" class="s">Lite: boots from this</text>
   <rect x="855" y="268" width="125" height="52" rx="4" class="box"/>
   <text x="917" y="290" text-anchor="middle" class="t">Recordings</text>
   <text x="917" y="308" text-anchor="middle" class="s">EDF+ and SQLite</text>
-  <text x="850" y="352" text-anchor="middle" class="s">USB 3 ports kept away from the dongle</text>
+  <text x="850" y="352" text-anchor="middle" class="s">dongle kept off the USB 3 ports</text>
 
   <!-- display -->
   <path class="ln" d="M850 370 V410" marker-end="url(#a)"/>
-  <text x="862" y="394" class="s">micro-HDMI to HDMI</text>
+  <text x="862" y="394" class="s">HDMI</text>
   <rect x="720" y="412" width="260" height="85" rx="6" class="box"/>
-  <text x="850" y="438" text-anchor="middle" class="b">10.1 inch touchscreen</text>
-  <text x="850" y="460" text-anchor="middle" class="t">1920 x 1200, HDMI</text>
+  <text x="850" y="438" text-anchor="middle" class="b">Your existing screen</text>
+  <text x="850" y="460" text-anchor="middle" class="t">HDMI, keyboard and mouse on USB</text>
   <text x="850" y="480" text-anchor="middle" class="s">raw EEG, DSA, OpenIBIS-R, events</text>
 
   <!-- power -->
   <rect x="500" y="412" width="170" height="85" rx="6" class="box"/>
   <text x="585" y="438" text-anchor="middle" class="b">Mains</text>
-  <text x="585" y="458" text-anchor="middle" class="t">27 W Pi supply</text>
-  <text x="585" y="478" text-anchor="middle" class="t">12 V display supply</text>
+  <text x="585" y="458" text-anchor="middle" class="t">27 W USB-C supply</text>
+  <text x="585" y="478" text-anchor="middle" class="t">screen's own supply</text>
   <path class="ln" d="M670 440 H700 V320" stroke-dasharray="2 4"/>
   <path class="ln" d="M670 462 H720" stroke-dasharray="2 4"/>
 </svg>

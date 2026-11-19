@@ -9,9 +9,9 @@ The guide is in stages. Do not move on until the stage works.
 | Stage | What you need | Hardware? |
 |---|---|---|
 | 1. Check the parcels | the parts | no |
-| 2. Build the Pi and install the system | Pi parts, a second computer | no |
-| 3. Install the OAM software and test it | the Pi on the internet | no |
-| 4. Run the dashboard with fake EEG | the Pi and screen | no |
+| 2. Build the CM5 and install the system | CM5, IO Board, a second computer | no |
+| 3. Install the OAM software and test it | the CM5 on the internet | no |
+| 4. Run the dashboard with fake EEG | the CM5 and your screen | no |
 | 5. Connect the Cyton and check the radio link | Cyton, dongle | yes |
 | 6. Put electrodes on yourself | electrodes, cables | yes |
 | 7. First recording and sanity checks | everything | yes |
@@ -20,33 +20,39 @@ Stages 1 to 4 can be done before the Cyton arrives, using the fake-EEG source bu
 
 ## Stage 1. Check the parcels
 
-Compare what arrived with the shopping list. For the Cyton box, check for: the Cyton board, the USB dongle, and a battery (a lithium pack with charger, or an AA holder; the box contents have varied). Charge the battery or buy four AA cells now.
+Compare what arrived with the shopping list (CM5, IO Board, cooler, power supply, microSD card, optional SSD and cables). For the Cyton box, check for: the Cyton board, the USB dongle, and a battery (a lithium pack with charger, or an AA holder; the box contents have varied). Charge the battery or buy four AA cells now.
 
 Do not power anything on yet.
 
-## Stage 2. Build the Pi and install the system
+## Stage 2. Build the CM5 and install the system
 
-### 2a. Assemble the Pi
+This guide assumes a **Raspberry Pi Compute Module 5 on the official CM5 IO Board**, with your own screen, keyboard and mouse. If your module has onboard eMMC storage rather than being a "Lite", see 2b. If your carrier board is not the official IO Board, the steps differ (sockets, power input, where the SSD goes): tell me which one and I will adjust this stage.
 
-Do this on a clean, dry table, with the Pi unplugged. Follow the instructions that came with each part; the usual order is:
+### 2a. Assemble
 
-1. Fit the **Active Cooler** to the Pi 5 (it clips on and plugs into the small fan socket next to the USB-C power socket).
-2. If you bought the SSD and **M.2 HAT+**, fit them now: the SSD slots into the HAT+, the HAT+ sits on top of the Pi on its spacers, and the flat ribbon cable goes into the Pi's PCIe socket (lift the small latch, slide the ribbon in with the contacts facing the right way as the instructions show, press the latch down). If this feels fiddly, skip it for now and use the microSD card only. You can add the SSD later.
-3. Put the microSD card in the Pi **after** you write it in step 2b.
+Do this on a clean, dry table with nothing plugged in. Handle the module by its edges. Follow the instructions that came with each part; the usual order is:
 
-### 2b. Put the operating system on the microSD card
+1. Press the CM5 firmly onto the IO Board's two connectors on the underside until it sits flat, and secure it with the fixing screws if the board has them.
+2. Fit the **passive cooler** on top of the CM5 (the thermal pad goes against the chip).
+3. If you bought the SSD, slide it into the IO Board's **M.2 slot** at a slight angle, press it down and fasten it with the small screw at the far end. Check that the drive's length matches the slot's mounting holes.
+4. Do not connect power yet.
 
-You need another computer (Windows, Mac or Linux) with a microSD card reader.
+### 2b. Put the operating system on the storage
+
+You need another computer (Windows, Mac or Linux) for this stage.
 
 1. On the other computer, download and install **Raspberry Pi Imager** from raspberrypi.com/software.
-2. Open it. Choose **Raspberry Pi 5** as the device, **Raspberry Pi OS (64-bit)** as the operating system, and your microSD card as the storage.
-3. When it offers to customise, choose **Edit settings** and set: a hostname (for example `oam`), a username and password you will remember, your WiFi name and password (skip if you will use an Ethernet cable), and tick **Enable SSH**.
-4. Write the card. Wait for it to say it has finished, then remove the card.
+2. Open it. Choose **Raspberry Pi 5** as the device (the CM5 uses the same choice) and **Raspberry Pi OS (64-bit)** as the operating system.
+3. When it offers to customise, choose **Edit settings** and set: a hostname (for example `oam`), a username and password you will remember, and tick **Enable SSH**. Leave WiFi blank: this module uses an Ethernet cable.
+
+**If you have a Lite module (no eMMC):** choose your microSD card as the storage, write it, then put the card into the IO Board's microSD slot.
+
+**If your module has eMMC:** the eMMC has to be made visible to the other computer first. The usual method is: with the IO Board unplugged, fit the jumper on the pins marked **nRPIBOOT** (see the IO Board's markings and Raspberry Pi's CM5 documentation), connect the IO Board's USB-C data socket to the other computer, power the board, and run Raspberry Pi's `rpiboot` tool on the other computer. The eMMC then appears as a drive that Imager can write to. Remove the jumper afterwards. I have not checked these details against the current documentation, so follow Raspberry Pi's own "Compute Module 5 getting started" page if anything differs.
 
 ### 2c. First boot
 
-1. Put the card in the Pi. Connect the screen (micro-HDMI end into the Pi's HDMI socket nearest the power socket), keyboard and mouse. Plug in the power supply last.
-2. **You should see** the Pi boot to a desktop within a minute or two.
+1. Connect your screen to an HDMI socket on the IO Board, the keyboard and mouse to USB, and an Ethernet cable to your router. Plug in the power supply last.
+2. **You should see** the board boot to a desktop within a minute or two. If the screen stays black, try the other HDMI socket.
 3. Open a terminal (the black icon `>_` in the top bar).
 4. Update everything. This takes some minutes:
 
@@ -149,7 +155,7 @@ Do this with **no electrodes on anyone**.
 
 1. **Power the Cyton from its battery only.** Insert or connect the battery as the Cyton's instructions show. Never connect a wall adapter to it.
 2. On the Cyton, slide the small switch to **PC** (not OFF, not BLE). The board's LED should light.
-3. Plug the **USB dongle** into the **USB 2.0 extension lead**, and the lead into a Pi USB port. If the dongle has a small switch, put it in the **GPIO6** position (the other position is for updating firmware). Check this against OpenBCI's own getting-started page for your board, because dongles have varied.
+3. Plug the **USB dongle** into the **USB 2.0 extension lead**, and the lead into a USB port on the IO Board (a USB 2 one if the board has both). If the dongle has a small switch, put it in the **GPIO6** position (the other position is for updating firmware). Check this against OpenBCI's own getting-started page for your board, because dongles have varied.
 4. Give the Pi permission to use serial devices. Run this once, then **log out and back in** (or reboot):
 
 ```
