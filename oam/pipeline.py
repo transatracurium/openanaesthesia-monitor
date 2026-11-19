@@ -1,0 +1,122 @@
+"""Acquisition -> montage -> 128 Hz -> OpenIBIS -> storage. One OpenIBIS engine per derivation.
+
+PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Board to review):
+  * Packet loss: interpolate to keep timing; mark output invalid for 5 s (loss <= 0.1 s) or 65 s.
+  * Artefact: any sample with |x| > max_abs_uv, or a completely flat chunk, marks output
+    invalid for `artefact_hold_s` (default 6 s). openibis itself performs no artefact rejection.
+  * Warm-up: output invalid for the first 120 s (the paper's run-in exclusion).
+"""
+from __future__ import annotations
+import time, logging
+from dataclasses import dataclass
+import numpy as np
+from . import __version__
+from .gaps import fill_gaps, detect_step
+from .openibis import OpenIBIS, FS as FS_ALG
+from .resample import StreamResampler
+
+log = logging.getLogger("oam")
+EVENT_CODES = {"IND": 1, "INT": 2, "INC": 3, "PIN": 4, "STIM": 5, "CLOS": 6, "EXT": 7}
+
+
+@dataclass
+class Derivation:
+    name: str
+    pos: int
+    neg: int | None = None        # None = referenced to the board's own reference
+
+
+class Monitor:
+    def __init__(self, source, derivations, store=None, recorder=None, channel_names=None,
+                 max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None):
+        self.src, self.der, self.store, self.rec = source, list(derivations), store, recorder
+        self.fs = int(source.fs)
+        self.names = channel_names or [f"ch{i + 1}" for i in range(source.n_ch)]
+        self.engines = {d.name: OpenIBIS() for d in self.der}
+        self.rs = {d.name: StreamResampler(self.fs, FS_ALG) for d in self.der}
+        self.max_abs, self.hold, self.on_result = max_abs_uv, artefact_hold_s, on_result
+        self.t_samples, self._last_pkt, self._gapfill = 0, None, True
+        self._step_checked = False
+        self.stats = dict(lost=0, artefact_chunks=0, epochs=0)
+        self.latest = {}
+
+    def stream_time(self):
+        return self.t_samples / self.fs
+
+    def mark_event(self, code, text=""):
+        t = self.stream_time()
+        if self.store: self.store.add_event(t, code, text)
+        if self.rec: self.rec.annotate(t, f"{code} {text}".strip())
+        try: self.src.mark(EVENT_CODES.get(code, 0))
+        except Exception: pass
+
+    def _quality(self, name, x):
+        bad = False
+        if x.size and np.max(np.abs(x)) > self.max_abs:
+            bad, kind = True, "amplitude"
+        elif x.size > 4 and np.ptp(x) == 0:
+            bad, kind = True, "flat"
+        if bad:
+            self.stats["artefact_chunks"] += 1
+            self.engines[name].invalidate(self.hold + 1.0)
+            if self.store: self.store.add_quality(self.stream_time(), kind, name)
+
+    def process_chunk(self, ch):
+        data = ch.data
+        if data.shape[1] == 0:
+            return []
+        if ch.pkt is not None and self._gapfill:
+            if not self._step_checked and len(ch.pkt) >= 16:
+                self._step_checked = True
+                if detect_step(ch.pkt) != 1:
+                    self._gapfill = False
+                    log.warning("packet counter does not step by 1 (Daisy?): gap filling disabled")
+            if self._gapfill:
+                data, lost, self._last_pkt = fill_gaps(data, ch.pkt, self._last_pkt)
+                if lost:
+                    self.stats["lost"] += lost
+                    hold = 5.0 if lost <= 0.1 * self.fs else 65.0
+                    for e in self.engines.values(): e.invalidate(hold + 1.0)
+                    if self.store: self.store.add_quality(self.stream_time(), "packet_loss", str(lost))
+                    log.warning("lost %d samples", lost)
+        self.t_samples += data.shape[1]
+        if self.rec: self.rec.write(data)
+        results = []
+        for d in self.der:
+            x = data[d.pos] - (data[d.neg] if d.neg is not None else 0.0)
+            self._quality(d.name, x)
+            for r in self.engines[d.name].push(self.rs[d.name].push(x)):
+                self.stats["epochs"] += 1
+                self.latest[d.name] = r
+                if self.store: self.store.add_epoch(d.name, r)
+                if self.on_result: self.on_result(d.name, r)
+                results.append((d.name, r))
+        return results
+
+    def run(self, duration_s=None, stop=None, status_every_s=10.0):
+        if self.store:
+            self.store.set_meta(oam_version=__version__, board_fs=self.fs, channels=self.names,
+                                derivations=[d.__dict__ for d in self.der],
+                                algorithm="openibis (Connor 2022, Anesth Analg 135:855) port",
+                                policies=dict(max_abs_uv=self.max_abs, artefact_hold_s=self.hold),
+                                intended_use="RESEARCH USE ONLY - not a medical device")
+        self.src.start()
+        t_last = time.time()
+        try:
+            while True:
+                if stop is not None and stop.is_set(): break
+                if duration_s is not None and self.stream_time() >= duration_s: break
+                ch = self.src.read()
+                if ch is None: break
+                if ch.data.shape[1] == 0:
+                    time.sleep(0.005); continue
+                self.process_chunk(ch)
+                if time.time() - t_last >= status_every_s:
+                    t_last = time.time()
+                    for n, r in self.latest.items():
+                        log.info("%s t=%.0fs depth=%.1f BSR=%.1f valid=%s", n, self.stream_time(), r.depth, r.bsr, r.valid)
+        finally:
+            self.src.stop()
+            if self.rec: self.rec.close()
+            if self.store: self.store.close()
+        return self.stats

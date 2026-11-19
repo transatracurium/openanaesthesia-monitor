@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# recordings and demo output: never commit patient or volunteer data
+*.edf
+*.db
+raw_chunks/
+demo/
+case*/

@@ -1,0 +1,77 @@
+# OpenAnaesthesia Monitor (OAM)
+
+An open, inspectable platform for neurophysiological monitoring in anaesthesia and critical care. Every number on the screen should be traceable to a signal, a documented processing step, a published method and a versioned implementation, and every algorithm is governed through a documented lifecycle (algorithmovigilance).
+
+> **Research use only. Not a medical device.** OAM has no regulatory approval and must not be used to guide patient care. The OpenBCI Cyton board used for acquisition is a non-medical research board; do not connect it to a person outside an approved research and ethics framework.
+
+**Status: pre-alpha (v0.2.0-alpha1).** One module works end to end on synthetic data. Nothing here has yet been validated against real recordings or a commercial monitor. See [Verification status](#verification-status).
+
+## Why
+
+Commercial depth-of-anaesthesia and nociception monitors are black boxes. Connor's work on the BIS algorithm showed that this has real costs: undocumented behaviour, a bug in a spectral-edge routine, and a score driven by frequency bands the display never shows. OAM aims to show that trust in a clinical algorithm can be earned through openness, replication and surveillance after release, and not through secrecy. The project's principles are in the [specification](docs/spec/OAM_specification_0.1.md) and the [governance framework](docs/governance/OAM_algorithmovigilance_lifecycle_governance_0.1.md).
+
+Openness is necessary here but not sufficient: a transparent algorithm still needs evidence that it works. The aim is to supply both.
+
+## What exists today
+
+| Module | State |
+|---|---|
+| Acquisition (BrainFlow, Cyton) with packet-loss gap filling, 128 Hz resampling, montage | Written. Tested on synthetic data only; the BrainFlow source is untested here. |
+| OpenIBIS (open reimplementation of a BIS-like index, after Connor 2022) | Written and matches a literal port of the paper's listing. Not compared with the author's output or real BIS values. |
+| Storage: SQLite metrics, events, quality; raw EEG as EDF+ | Written; EDF+ writer not yet exercised here. |
+| Event marking (induction, intubation, incision, stimulus, etc.) | Written. |
+| Dashboard (raw EEG, DSA, trends) | Planned. |
+| Kugler staging, SEF, EMG, ECG/HRV | Planned. |
+| OpenNOL (open nociception index) | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
+| Cerebral oximetry | Planned. |
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q                                              # tests, no hardware needed
+python -m oam.run --board synthetic --duration 400 --out ./demo  # synthetic EEG, no hardware
+python -m oam.run --board cyton --port /dev/ttyUSB0 --out ./case001   # Cyton via BrainFlow, research use only
+```
+
+Output is written to the chosen folder: `oam.db` (SQLite: OpenIBIS depth, burst-suppression ratio, components, weights, validity flags, events, signal quality) and `raw.edf` (the raw EEG, so every score can be recomputed offline). The synthetic demo's values are not calibrated physiology and mean nothing clinically.
+
+Default derivations are `L` = channel 0 and `R` = channel 1, each against the board reference. Change them with `--derivation NAME:POS[:NEG]`. The montage affects the numbers, so record it.
+
+## Verification status
+
+Read [docs/engine/ENGINE_STATUS.md](docs/engine/ENGINE_STATUS.md) before relying on anything. In short:
+
+* **Done:** the streaming engine agrees with a line-by-line port of the paper's listing (maximum difference about 1e-13); chunk-size invariance; resampler gain and alias rejection; gap filling; an end-to-end synthetic run with packet loss. 28 tests pass in the build environment.
+* **Not done:** comparison with the original author's output or with real BIS values. Both ports came from one reading of the listing, so their agreement does not rule out a shared misreading.
+* **Provisional policies** (warm-up, gap and artefact handling) are OAM choices, not from the paper, and are for the Algorithm Governance Board to decide.
+
+## Repository layout
+
+```
+oam/            acquisition engine and OpenIBIS (Python package)
+tests/          unit and end-to-end tests
+docs/spec/      OAM specification (v0.1 draft)
+docs/governance/ algorithmovigilance lifecycle and governance (v0.1 draft)
+docs/engine/    verification status of the engine
+THIRD_PARTY.md  third-party code, papers and licence status
+```
+
+## Governance
+
+Algorithms are meant to pass through a fixed lifecycle (concept, specification, development, verification, validation, deployment, monitoring, revision, retirement), be risk-classified A to D, and be overseen by a multidisciplinary Algorithm Governance Board. That board does not yet exist, so nothing in this repository should be described as governed. To report an unexpected or unsafe algorithm output, or to record validation evidence, use the issue templates.
+
+## Licence
+
+To be decided. The stated goal is CERN-OHL-S for hardware and a copyleft or permissive open licence (GPLv3 or Apache 2.0) for software, with documentation under an open licence. Until a `LICENSE` file is added, no licence is granted. See [THIRD_PARTY.md](THIRD_PARTY.md) for the status of material this project builds on, including the unconfirmed permission to redistribute a port of the OpenIBIS listing.
+
+## References
+
+* Connor CW. Open reimplementation of the BIS algorithms for depth of anesthesia. Anesth Analg 2022;135:855-64.
+* Connor CW. Emulation of the BIS engine. J Clin Monit Comput 2022;36:483-92.
+* Connor CW. A forensic disassembly of the BIS monitor. Anesth Analg 2020;131:1923-33.
+* Embi PJ. Algorithmovigilance. JAMA Netw Open 2021;4(4):e214622.
+
+## Author
+
+Concept and specification: Alice Humphreys.
