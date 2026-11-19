@@ -7,6 +7,7 @@
 | [OpenIBIS-R algorithm specification v0.1 draft](spec/OAM_openibis_r_specification_0.1_draft.md) | Markdown | Draft. Specification stage (ALG-LC-002) for OAM's OpenIBIS implementation, written from the code. |
 | [Algorithmovigilance lifecycle and governance v0.1](governance/OAM_algorithmovigilance_lifecycle_governance_0.1.md) ([Word original](governance/OAM_algorithmovigilance_lifecycle_governance_0.1.docx)) | Markdown + .docx | Draft, numbered as section 2.10 of the specification. |
 | [Getting started: parcels to first recording](getting-started.md) | Markdown | Step-by-step setup guide for a non-programmer. Written before the hardware arrived: the Cyton steps are untested. |
+| [Getting started with a Ganglion](getting-started-ganglion.md) | Markdown | Replaces Stages 5 to 7 of the guide for the 4-channel Ganglion. Untested; no packet-loss detection on this board. |
 | [Hardware diagram](hardware/phase1_hardware.svg) | SVG | Phase 1 signal path (Cyton, radio isolation, CM5 on IO Board) and the isolation barrier. |
 | [Engine status](engine/ENGINE_STATUS.md) | Markdown | Verification status of the Alpha-1 acquisition engine and OpenIBIS port. Read before relying on any output. |
 

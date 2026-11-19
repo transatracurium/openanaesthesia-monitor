@@ -39,6 +39,10 @@ class Monitor:
         self._events = queue.Queue()          # events requested from other threads (e.g. a GUI)
         self.t_samples, self._last_pkt, self._gapfill = 0, None, True
         self._step_checked = False
+        if not getattr(source, "supports_gapfill", True):
+            self._gapfill = False
+            log.warning("%s: packet-loss detection by counter is not available for this board; "
+                        "lost samples would NOT be detected", type(source).__name__)
         self.stats = dict(lost=0, artefact_chunks=0, epochs=0)
         self.latest = {}
 

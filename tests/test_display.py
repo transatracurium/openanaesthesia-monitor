@@ -80,3 +80,17 @@ def test_dashboard_smoke():
     r = subprocess.run([sys.executable, "-m", "oam.dashboard", "--board", "synthetic", "--realtime",
                         "--auto-quit", "4", "--out", "/tmp/oam_smoke"], env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
+
+
+def test_200hz_source_and_no_gapfill_flag():
+    """A 200 Hz board (Ganglion rate) resamples to 128 Hz, and a source without a usable packet
+    counter switches gap filling off rather than guessing."""
+    import numpy as np
+    from oam.pipeline import Monitor, Derivation
+    from oam.sources import SyntheticSource
+    src = SyntheticSource([("awake", 200)], fs=200, n_ch=4)
+    src.supports_gapfill = False
+    mon = Monitor(src, [Derivation("L", 0), Derivation("R", 1)])
+    assert mon._gapfill is False
+    mon.run(None, __import__("threading").Event())
+    assert mon.stats["epochs"] > 100

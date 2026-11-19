@@ -42,6 +42,9 @@ class BrainFlowSource:
         self.ts_row = BoardShim.get_timestamp_channel(self.board_id)
         self.n_ch = len(self.eeg_rows)
         self.ring = ring_buffer_samples
+        # The gap filler assumes a Cyton-style counter that steps by 1 (0-255). The Ganglion counter
+        # is different (compressed packets, 0-200), so loss detection by counter is not offered there.
+        self.supports_gapfill = board != "ganglion"
 
     def start(self):
         self.board.prepare_session()
