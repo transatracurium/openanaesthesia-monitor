@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """
 display.py - thread-safe display state shared between the acquisition thread (writer) and
 a GUI or snapshot renderer (reader). No GUI code here, so it is tested without a screen.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """CLI:  python -m oam.run --board synthetic --duration 300 --out ./session1
          python -m oam.run --board cyton --port /dev/ttyUSB0 --out ./case001
 Research use only."""

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Synthetic EEG for tests and hardware-free demos. NOT physiological ground truth:
 band-limited noise whose spectra loosely mimic published awake/sedated/GA/burst-suppression
 patterns, so that algorithms can be exercised and compared."""

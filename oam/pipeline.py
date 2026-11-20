@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Acquisition -> montage -> 128 Hz -> OpenIBIS -> storage. One OpenIBIS engine per derivation.
 
 PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Board to review):

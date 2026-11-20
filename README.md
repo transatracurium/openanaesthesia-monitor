@@ -21,6 +21,7 @@ Openness is necessary here but not sufficient: a transparent algorithm still nee
 | Storage: SQLite metrics, events, quality; raw EEG as EDF+ | Written; EDF+ writer not yet exercised here. |
 | Event marking (induction, intubation, incision, stimulus, etc.) | Written. |
 | Dashboard (raw EEG, DSA with the 30-47 Hz band marked, index and components, trend, event buttons) | Written (`python -m oam.dashboard`). The data behind it is tested; the window itself has not yet been run on a real screen. |
+| Replay viewer (stored values, DSA from recorded raw, events, quality ticks, time slider) | Written (`python -m oam.replay`). Headless output and the reader are tested; the interactive window has not been run on a real screen. The EDF reader is tested on a hand-built file, not on a file from pyEDFlib. |
 | Kugler staging, SEF, EMG, ECG/HRV | Planned. |
 | OpenNOL (open nociception index) | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
 | Cerebral oximetry | Planned. |
@@ -34,6 +35,7 @@ python -m oam.run --board synthetic --duration 400 --out ./demo  # synthetic EEG
 python -m oam.run --board cyton --port /dev/ttyUSB0 --out ./case001   # Cyton via BrainFlow, research use only
 python -m oam.dashboard --board synthetic --realtime              # live display, no hardware
 python -m oam.snapshot --out demo.png                            # draw the dashboard layout to a PNG
+python -m oam.replay SESSION_DIR [--png out.png --t 120]            # review a recorded session (stored values + DSA from raw)
 ```
 
 Output is written to the chosen folder: `oam.db` (SQLite: OpenIBIS depth, burst-suppression ratio, components, weights, validity flags, events, signal quality) and `raw.edf` (the raw EEG, so every score can be recomputed offline). The synthetic demo's values are not calibrated physiology and mean nothing clinically.
@@ -67,7 +69,15 @@ Algorithms are meant to pass through a fixed lifecycle (concept, specification, 
 
 ## Licence
 
-To be decided. The stated goal is CERN-OHL-S for hardware and a copyleft or permissive open licence (GPLv3 or Apache 2.0) for software, with documentation under an open licence. Until a `LICENSE` file is added, no licence is granted. See [THIRD_PARTY.md](THIRD_PARTY.md) for the status of material this project builds on, including the unconfirmed permission to redistribute a port of the OpenIBIS listing.
+| What | Licence | File |
+|---|---|---|
+| Software (`oam/`, `tests/`) | GNU General Public License v3.0 or later (GPL-3.0-or-later) | [LICENSE](LICENSE) |
+| Documents (`docs/`, including the specification, governance, philosophy and OpenIBIS-R documents, the setup guides and the hardware diagram) | Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) | [LICENSE-DOCS.txt](LICENSE-DOCS.txt) |
+| Future hardware designs (none yet) | CERN-OHL-S-2.0 (strongly reciprocal), to be added with the first design files | |
+
+All three are copyleft: modified versions that you distribute must be offered under the same terms. The Qt bindings used by the dashboard (PyQt6) are themselves GPL-licensed, which is consistent with this choice.
+
+These licences cover what this project's contributors wrote. They do not grant rights in material that others own. In particular, the OpenIBIS-R code was written from the listing printed in Connor (2022), and permission to redistribute a port of that listing has not been independently confirmed: see [THIRD_PARTY.md](THIRD_PARTY.md). The licences give no warranty, and this software is not a medical device.
 
 ## References
 

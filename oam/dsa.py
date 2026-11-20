@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """
 dsa.py - density spectral array (DSA) engine. Pure numpy, no GUI, fully testable.
 

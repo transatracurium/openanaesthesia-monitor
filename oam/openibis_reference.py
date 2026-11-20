@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """
 openibis_reference.py - LITERAL, line-by-line Python port of the MATLAB listing in
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Streaming resampler: any board rate -> 128 Hz (openibis requires exactly 128 Hz).
 
 Built on scipy.signal.resample_poly (existing FOSS) run block-wise with overlap context so

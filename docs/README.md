@@ -12,3 +12,6 @@
 | [Engine status](engine/ENGINE_STATUS.md) | Markdown | Verification status of the Alpha-1 acquisition engine and OpenIBIS port. Read before relying on any output. |
 
 The Markdown copies are converted from the Word originals. Links to private SharePoint files have been removed from both the Markdown copies and the Word files; nothing else in the Word files was changed.
+
+
+Documents in this folder are licensed CC BY-SA 4.0 (see [LICENSE-DOCS.txt](../LICENSE-DOCS.txt)). The original .docx files are kept alongside their Markdown copies.

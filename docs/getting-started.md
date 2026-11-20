@@ -241,7 +241,7 @@ sqlite3 ~/sessions/me-001/oam.db "select count(*) from openibis;"
 sqlite3 ~/sessions/me-001/oam.db "select code, t_stream_s from events;"
 ```
 
-`oam.db` holds every calculated value and event. The raw EEG is in `raw.edf`, a standard format you can open in free EEG viewers such as EDFbrowser. **There is not yet a built-in viewer to replay a recording in the dashboard.** That is the next piece of software to write.
+`oam.db` holds every calculated value and event. The raw EEG is in `raw.edf`, a standard format you can open in free EEG viewers such as EDFbrowser. To review a recording with the same displays as the live dashboard, and a time slider, run `python -m oam.replay ~/sessions/me-001`. It shows the values stored at the time (it does not recalculate them) and draws the DSA from the recorded raw EEG. On a machine without a display, `python -m oam.replay ~/sessions/me-001 --png review.png --t 120` writes one picture. Like the dashboard, the interactive window has not yet been tested on a real screen.
 
 ## Everyday use
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 import numpy as np
 import pytest
 from oam import openibis as oi, openibis_reference as ref, synthetic as syn

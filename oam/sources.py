@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Data sources. Real hardware goes through BrainFlow (FOSS, handles the Cyton/Daisy serial
 protocol, packet framing/resync and uV scaling for us). A numpy SyntheticSource allows
 tests and demos with no hardware or BrainFlow install.

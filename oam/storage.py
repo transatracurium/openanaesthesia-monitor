@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Storage: SQLite for algorithm outputs/events/quality (stdlib, batched commits) and raw EEG
 recorders (EDF+ via pyEDFlib when installed, else numpy chunk files).
 

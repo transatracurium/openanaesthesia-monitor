@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """
 snapshot.py - render the dashboard layout to a PNG with matplotlib (no Qt needed).
 

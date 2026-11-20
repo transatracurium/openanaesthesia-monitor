@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Packet-loss detection and gap filling from the board's rolling sample counter.
 
 OpenBCI Cyton increments an 8-bit sample number per sample (wraps at 256). A jump other than

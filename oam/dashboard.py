@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """
 dashboard.py - live display (PyQt6 + pyqtgraph). RESEARCH USE ONLY.
 
