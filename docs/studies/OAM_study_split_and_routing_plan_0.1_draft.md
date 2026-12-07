@@ -10,7 +10,7 @@ Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 30 Novem
 - **Planned work:** existing-data analysis, an observational study, interventional testing on patients, and a staff usability study.
 - **Algorithms:**
   - OpenIBIS, an open reimplementation of the BIS depth-of-anaesthesia index (Connor, *Anesth Analg* 2022);
-  - the open nociception index (working name; called OpenNOL elsewhere in this repository), a planned transparent nociception index. See `docs/spec/OAM_nociception_index_specification_0.7_draft.md`.
+  - the open nociception index (working name), a planned transparent nociception index. See `docs/spec/OAM_nociception_index_specification_0.7_draft.md`.
 
 ## Proposed phases
 

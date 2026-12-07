@@ -12,7 +12,7 @@ This framework shall apply to all computational components of OAM, including but
 
 - OpenIBIS-R
 
-- OpenNOL
+- Open nociception index
 
 - Kugler classification
 
@@ -80,7 +80,7 @@ Examples include:
 
 - OpenIBIS-R mathematical specification;
 
-- OpenNOL feature specification.
+- Open nociception index feature specification.
 
 ## ALG-LC-003
 
@@ -266,7 +266,7 @@ Examples:
 | Signal Quality                     | A     |
 | Kugler Classification              | B     |
 | OpenIBIS-R                         | B     |
-| OpenNOL                            | B     |
+| Open nociception index             | B     |
 | Future Closed-Loop TIVA Controller | D     |
 
 # 2.10.6 Transparency Requirements
@@ -337,7 +337,7 @@ Examples include:
 
 - incorrect OpenIBIS outputs;
 
-- false OpenNOL alerts;
+- false open nociception index alerts;
 
 - cerebral oximetry failures;
 
@@ -369,7 +369,7 @@ Examples:
 
 - signal quality tolerance.
 
-### OpenNOL
+### Open nociception index
 
 - event detection rate;
 

@@ -23,7 +23,7 @@ Openness is necessary here but not sufficient: a transparent algorithm still nee
 | Dashboard (raw EEG, DSA with the 30-47 Hz band marked, index and components, trend, event buttons) | Written (`python -m oam.dashboard`). The data behind it is tested; the window itself has not yet been run on a real screen. |
 | Replay viewer (stored values, DSA from recorded raw, events, quality ticks, time slider) | Written (`python -m oam.replay`). Headless output and the reader are tested; the interactive window has not been run on a real screen. The EDF reader is tested on a hand-built file, not on a file from pyEDFlib. |
 | Kugler staging, SEF, EMG, ECG/HRV | Planned. |
-| OpenNOL (open nociception index) | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
+| Open nociception index | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
 | Cerebral oximetry | Planned. |
 
 ## Quick start

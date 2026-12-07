@@ -3,7 +3,7 @@
 **Version 0.7, draft for review. Research use only. Not a medical device.**
 Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 1–7 December 2026.
 
-*Naming: this is the module called OpenNOL elsewhere in this repository. NOL is a registered trademark of Medasense, so this document uses the neutral working name "open nociception index", abbreviated **OAM-NI** (working abbreviation only). A final name is still to be chosen.*
+*Naming: "open nociception index" is the module's neutral working name (NOL is a registered trademark of Medasense), abbreviated **OAM-NI** (working abbreviation only). A final name is still to be chosen.*
 
 *Relation to PHIL-016: the philosophy draft (§2, v0.2) records a decision of 19 November 2026 that the module may be trained against commercial NOL output as a surrogate. This specification proposes a different primary training target: a published pharmacological label (section 2.5). Commercial NOL is kept as an agreement reference. That is a proposal, not a decision. It needs the author's and, once it exists, the Algorithm Governance Board's agreement before PHIL-016 is changed.*
 

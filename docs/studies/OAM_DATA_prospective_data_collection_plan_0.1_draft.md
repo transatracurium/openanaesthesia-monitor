@@ -3,7 +3,7 @@
 **Version 0.1, draft for review. Research use only. Not a medical device.**
 Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 1 December 2026. This is not regulatory advice. Confirm the design with the sponsor, a statistician and the MHRA.
 
-*Naming: "the open nociception index" is a working name for the module called OpenNOL elsewhere in this repository; NOL is a registered trademark of Medasense. Later protocol details for nociception (Martini-style event windows, skin conductance noise floor, extra case report form items) are in `docs/spec/OAM_nociception_index_specification_0.7_draft.md` section 5 and should be folded into the next version of this plan.*
+*Naming: "the open nociception index" is the module's neutral working name (NOL is a registered trademark of Medasense). Later protocol details for nociception (Martini-style event windows, skin conductance noise floor, extra case report form items) are in `docs/spec/OAM_nociception_index_specification_0.7_draft.md` section 5 and should be folded into the next version of this plan.*
 
 ## 1. Purpose
 Build an openly licensed, UK, multi-site dataset of synchronised raw intraoperative signals alongside **reference BIS and NOL values** and clinical event labels. It would let us:

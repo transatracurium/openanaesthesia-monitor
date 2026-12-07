@@ -5,7 +5,7 @@ Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 1–7 De
 
 *v0.1 (1 Dec) was a web scoping search. v0.2 added a structured PubMed search (method and log in section 9). v0.3 expands the Wehrman et al. entry (section 1) after reading its full text. This is still a single-reviewer search of one database, not a PRISMA systematic review. Before claiming novelty in a grant or paper, repeat it in Embase and IEEE Xplore, search GitHub and Zenodo, and have a second reviewer screen.*
 
-*Naming: "the open nociception index" is a working name for the module called OpenNOL elsewhere in this repository. NOL is a registered trademark of Medasense; a final, neutral name is still to be chosen.*
+*Naming: "the open nociception index" is the module's neutral working name (NOL is a registered trademark of Medasense); a final name is still to be chosen.*
 
 ## Summary
 - **No open nociception index was found.** PubMed has no open reimplementation or open-code version of NOL, SPI, ANI, qNOX or any other intraoperative nociception index. Several academic ML nociception models exist, but none of their abstracts mention released code or data.
