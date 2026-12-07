@@ -29,7 +29,7 @@ The system shall integrate:
 
 - ECG and heart-rate variability analysis
 
-- Open-source nociception index (OpenNOL)
+- Open nociception index
 
 - Cerebral oximetry (rSO₂)
 
@@ -199,7 +199,7 @@ This principle shall apply to:
 
 - OpenIBIS-R;
 
-- OpenNOL;
+- Open nociception index;
 
 - cerebral oximetry algorithms;
 
@@ -618,11 +618,11 @@ Display:
 
 - LF/HF ratio
 
-**12. OpenNOL Module**
+**12. Open Nociception Index Module**
 
 Open-source nociception index.
 
-Working title: OpenNOL
+Working title: open nociception index
 
 Target output: 0–100
 
@@ -678,27 +678,27 @@ Minimum:
 
 **Default Layout**
 
-┌────────────────────────────┐
+┌──────────────────────────────────────┐
 
-│ OpenIBIS      Kugler       │
+│ OpenIBIS                Kugler       │
 
-│ BSR           EMG          │
+│ BSR                     EMG          │
 
-│ OpenNOL       rSO2         │
+│ Open nociception index  rSO2         │
 
-├────────────────────────────┤
+├──────────────────────────────────────┤
 
-│ DSA                        │
+│ DSA                                  │
 
-├────────────────────────────┤
+├──────────────────────────────────────┤
 
-│ Raw EEG                    │
+│ Raw EEG                              │
 
-├────────────────────────────┤
+├──────────────────────────────────────┤
 
-│ ECG                        │
+│ ECG                                  │
 
-└────────────────────────────┘
+└──────────────────────────────────────┘
 
 **15. Data Storage**
 
@@ -812,7 +812,7 @@ Target budget:
 
 Advanced Physiological Monitoring
 
-- OpenNOL
+- Open nociception index
 
 - PPG
 

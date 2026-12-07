@@ -13,7 +13,7 @@ labelled INVALID, never hidden or replaced (PHIL-005).
 
 STATUS: the data layer behind this window (oam.display, oam.dsa) is tested without a screen.
 This window itself has NOT been run on a real display yet - expect first-run fixes.
-Kugler staging, EMG, OpenNOL and cerebral oximetry tiles do not exist yet.
+Kugler staging, EMG, open nociception index and cerebral oximetry tiles do not exist yet.
 """
 from __future__ import annotations
 import argparse

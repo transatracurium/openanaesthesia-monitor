@@ -11,6 +11,10 @@
 | [Hardware diagram](hardware/phase1_hardware.svg) | SVG | Phase 1 signal path (Cyton, radio isolation, CM5 on IO Board) and the isolation barrier. |
 | [Alpha test and validation strategy](validation/OAM_alpha_test_strategy_0.1_draft.md) | Markdown | Draft plan: bench tests, phantom test, self-recording, comparison with a commercial BIS monitor, ethics and regulatory questions. |
 | [Engine status](engine/ENGINE_STATUS.md) | Markdown | Verification status of the Alpha-1 acquisition engine and OpenIBIS port. Read before relying on any output. |
+| [Open nociception index specification v0.7 draft](spec/OAM_nociception_index_specification_0.7_draft.md) | Markdown | Draft. Concept and specification stage for the open nociception index (neutral working name, as NOL is a Medasense trademark). Summarises the source papers read in full and proposes features, normalisation, training labels and validation targets. Proposes a change to PHIL-016 that has not been agreed. |
+| [Prior work v0.3 draft](literature/OAM_prior_work_0.3_draft.md) | Markdown | Draft. Scoping and PubMed search for open BIS work, open data, nociception indices and their evidence base. Single reviewer; not a systematic review. |
+| [OAM-DATA prospective data collection plan v0.1 draft](studies/OAM_DATA_prospective_data_collection_plan_0.1_draft.md) | Markdown | Draft. Record-only multi-site UK dataset using marked devices (BIS, PMD-200, patient monitor) via VitalRecorder. Not regulatory advice. |
+| [Study split and approvals routing plan v0.1 draft](studies/OAM_study_split_and_routing_plan_0.1_draft.md) | Markdown | Draft. Proposed phases, approval routes, blockers, open datasets and possible collaborators. Not regulatory advice. |
 
 The Markdown copies are converted from the Word originals. Links to private SharePoint files have been removed from both the Markdown copies and the Word files; nothing else in the Word files was changed.
 

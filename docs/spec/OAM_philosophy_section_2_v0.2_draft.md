@@ -6,7 +6,7 @@
 
 This section explains why the OpenAnaesthesia Monitor (OAM) exists and constrains every later requirement: an algorithm, display or data-handling decision that cannot be justified against it does not belong in OAM.
 
-OAM is an open, research-use-only platform for perioperative neurophysiological monitoring: raw EEG, density spectral array (DSA), OpenIBIS, Kugler staging and ECG/HRV now, with OpenNOL and cerebral oximetry to follow. It is not a regulated medical device. Regulated use (UKCA/CE MDR, IEC 60601, IEC 62304) is an aspiration, not a current claim (§2.6).
+OAM is an open, research-use-only platform for perioperative neurophysiological monitoring: raw EEG, density spectral array (DSA), OpenIBIS, Kugler staging and ECG/HRV now, with the open nociception index and cerebral oximetry to follow. It is not a regulated medical device. Regulated use (UKCA/CE MDR, IEC 60601, IEC 62304) is an aspiration, not a current claim (§2.6).
 
 This v0.2 draft replaces the "Project Philosophy" text of specification v0.1. It keeps the original principles, grounds them in the literature, adds a requirement that transparency be paired with evidence of reliability, and states plainly what OAM does not claim. The operational lifecycle and governance framework remains §2.10.
 
@@ -147,11 +147,11 @@ OAM claims transparency and a method. It does not claim clinical equivalence to 
 - **OpenIBIS is not BIS.** It approximates the A-2000 score. Against the native monitor the published agreement is r = 0.94 and a Bland-Altman difference of 2.62 ± 12.0, over about 260,000 paired values from 12 patients, with 96.9% of values inside the matching clinical band [3]. It assumes artefact-free EEG at 128 Hz and has no artefact rejection of its own. As of 19 November 2026, OAM's Python port has been compared with a line-by-line port of the published listing, not with the author's own output or with real BIS values.
 - **A transparent index is not thereby a better index.** OAM makes OpenIBIS inspectable. Whether BIS-like indices improve patient outcomes is a separate question that this project does not answer.
 - **Research use only.** OAM is not a regulated medical device. The OpenBCI Cyton used in Alpha-1 is a non-medical research board and must not be connected to patients outside an approved research and ethics framework.
-- **OpenNOL is exploratory and is not a copy of any commercial nociception monitor.** It may be trained as a surrogate against output from the commercial NOL monitor, so it is only as valid as that reference and may inherit its errors (PHIL-016). No OpenNOL value is shown to clinicians until it has a documented validation record.
+- **The open nociception index is exploratory and is not a copy of any commercial nociception monitor.** It may be trained as a surrogate against output from the commercial NOL monitor, so it is only as valid as that reference and may inherit its errors (PHIL-016). No open nociception index value is shown to clinicians until it has a documented validation record.
 - **Algorithmovigilance is a commitment, not yet an assurance.** The governance board, dataset register and incident process in §2.10 describe what OAM intends to operate. Until they are constituted and running, OAM shall not describe its algorithms as governed.
 - **Not everything on the screen will be open.** Where OAM displays a value from a third-party module, for example a commercial cerebral oximeter, that value is opaque. It is labelled as third-party and sits outside these guarantees (PHIL-010).
 
-*Decision recorded: the author is content for OpenNOL to be trained against commercial NOL output (19 November 2026). The device's licence and terms of use for recording that output, and ethics approval for the recordings, still need to be confirmed (PHIL-016).*
+*Decision recorded: the author is content for the open nociception index to be trained against commercial NOL output (19 November 2026). The device's licence and terms of use for recording that output, and ethics approval for the recordings, still need to be confirmed (PHIL-016).*
 
 ## 2.7 Normative requirements
 
