@@ -13,10 +13,22 @@
 | pyqtgraph, matplotlib | Plotting. | MIT / matplotlib licence (BSD-style). |
 | NumPy, SciPy | Numerics, filtering, resampling. | BSD-3-Clause |
 | pyEDFlib | Optional EDF+ recording. | BSD-3-Clause |
+| Shimmer3R GSR+ (Consensys GSR development kit; Shimmer Research Ltd) | Planned alpha-2 input for skin conductance and PPG (open nociception index work). **Closed hardware, bought off the shelf**; chosen on 7 Dec 2026 so that alpha prototypes use no home-built electronics. OAM will record its raw samples, calibration parameters, model and firmware version, and will use its own detectors, not Shimmer's derived values (PHIL-001, 003, 004, 010). | Hardware designs not found published (not confirmed with the vendor). Vendor says its firmware is open source on GitHub; the Shimmer3 and Shimmer3R use different firmware. Radio type, GSR resolution and noise floor, and sustained sampling rates are **unconfirmed**; questions sent to the vendor 7 Dec 2026. See "Closed-hardware input" below. |
+| pyshimmer (https://github.com/seemoo-lab/pyshimmer) | Candidate Python interface to the Shimmer. **Not a dependency yet.** | Listed as GPL-3.0 (a third-party BrainFlow pull request describes it as GPL v3.0); whether it is "v3 only" or "or later" is not checked. Documented for Shimmer3 LogAndStream firmware; Shimmer3R support not verified. A draft BrainFlow pull request adds a Shimmer3 board over Bluetooth SPP; it is not merged. |
 
 Known differences from galadriana/openibis, noted when it was read (verify in the files themselves): the MATLAB constant written `43-1` where the paper has 43.1; the Python takes the mid-band mean over frequency bins where the paper's listing takes it over epochs; and the Python uses `trim_mean(x, 0.5)`, which is not MATLAB's `trimmean(x, 50)`. Do not use that repository as a test oracle for this port without resolving these.
 
 The commercial BIS and NOL names belong to their owners. OAM is not affiliated with, endorsed by, or equivalent to either product.
+
+## Closed-hardware input: Shimmer3R GSR+ (decision recorded 7 Dec 2026)
+
+The skin-conductance and PPG input for the alpha is closed, commercial hardware. It is the first OAM input that is not open hardware. The reason is the alpha policy of using only off-the-shelf parts, not any claim that closed hardware is preferable. The rules that keep this consistent with the philosophy:
+
+- Record raw signals, not vendor-derived values. Do not use Consensys's PPG-to-heart-rate output.
+- Store the raw counts, calibration parameters, device model, serial number and firmware version with every recording.
+- Keep the source behind OAM's acquisition interface so that another front end can replace it. The vendor's earlier Shimmer3 GSR+ is already listed as discontinued by at least one reseller.
+- OAM's own hardware designs (CERN-OHL-S-2.0, planned) will not cover the Shimmer. Documentation should say plainly that this input is closed.
+- Revisit if the vendor's answers show that raw data cannot be streamed, or that the signal chain cannot meet the skin-conductance requirements in the open nociception index spec.
 
 ## Check of galadriana/openibis (20 Nov 2026, commit 6b83624)
 
