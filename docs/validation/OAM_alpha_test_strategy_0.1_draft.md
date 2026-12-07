@@ -1,7 +1,7 @@
 # OAM alpha prototype: test and validation strategy
 
 **Version 0.1, draft for review. Research use only. Not a medical device.**
-Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 20 November 2026.
+Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 20 November 2026. Revised 7 December 2026: added section 7.4a (event-anchored summary and prediction probability) and references. The delivered PDF predates this revision.
 
 This document proposes how the alpha prototype (OpenBCI Cyton or Ganglion, Raspberry Pi CM5, OAM software with OpenIBIS-R) is to be tested, in what order, and what a comparison with a commercial BIS monitor can and cannot show. Numbers marked **proposed** are starting points to be agreed, not findings. Nothing here has been run on hardware yet.
 
@@ -121,6 +121,26 @@ The monitors have separate clocks and different smoothing. Align by:
 
 Statistician input is needed for the sample size, which is deliberately not fixed here.
 
+#### 7.4a Event-anchored summary and prediction probability (added 7 Dec 2026)
+
+These two methods come from Wehrman et al. (Br J Anaesth 2025;134:727-35), who applied them to openibis on volunteer sedation data. They suit any study where a participant's state is known at defined moments (loss of responsiveness, a response to command, a stimulus, an awakening). They do not replace the continuous agreement analysis in item 1.
+
+**Epoch summary: the last 20 seconds.** Wehrman et al. took one index value per epoch, the mean of the final 20 s before the state was assessed, citing earlier work (Casey et al., Br J Anaesth 2024;132:300-11) that this window related most strongly to the participant's state on waking.
+- For OAM, the index is produced every 0.5 s, so this is the mean of the last 40 values before the event time.
+- Pre-specify the window (20 s, with 10 s and 30 s as sensitivity analyses), what counts as the event time, and what happens when the window holds invalid or artefact-flagged epochs. Proposed: exclude the epoch from that summary, report how many were excluded, and never fill.
+- The index already smooths its spectral components over about 30 s, so a short epoch starts from a warm-up that is not comparable with the later part. Check how the OpenIBIS-R engine handles the start of a segment before choosing the minimum epoch length. Wehrman et al. used 110 s and 5 to 7 min epochs.
+- Apply the same window to the commercial BIS series so both are summarised identically.
+
+**Prediction probability (Pk).** Pk (Smith, Dutton and Smith, Anesthesiology 1996;84:38-51) measures how well an indicator ranks ordered states. Take two observations from different states; Pk is the probability that the indicator orders them correctly, with ties given partial credit. It runs from 0.5 (chance) to 1.0 (perfect). Wehrman et al. computed it per participant, only for the pairs of states each participant had, then compared the participants' values with 0.5 using Holm-corrected tests.
+- Use for: (a) how well OpenIBIS-R and the commercial index each separate known states in volunteer or sedation sessions; (b) how well OpenIBIS-R predicts the commercial monitor's clinical band (item 2) when the band is treated as the ordered state.
+- Pre-specify the direction convention (lower index means deeper), the states and their order, and the handling of ties. Check the tie rule against Smith 1996 and against a hand calculation on a small example before relying on any package. The package they used, pk4adi, has not been checked here (see `THIRD_PARTY.md`).
+- Report Pk for the commercial index alongside OpenIBIS-R. Pk for either alone says little.
+- Pk and the Bland-Altman analysis answer different questions: Pk is about ranking states, Bland-Altman about agreement in index units.
+
+**Context for expectations.** Wehrman et al. found openibis and a BIS Vista analogue replay moderately correlated (r = 0.675). They suggest the replay method may account for some of the difference. Treat that as one data point from a different study design, not as our acceptance criterion, and do not describe it as agreement or disagreement of the algorithms. They also report a large overlap between index values in different conscious states for BIS-type indices, which limits what any agreement study can show about states.
+
+An analogue replay (playing recorded EEG into the commercial monitor through a digital-to-analogue converter) is a possible variant of Design A when raw EEG cannot be exported, and could reuse the phantom set-up in section 5. Whether it is practical with the available monitor is untested.
+
 ### 7.5 Acceptance criteria
 
 Proposed principle: agreement of OpenIBIS-R with the commercial monitor, under Design A, should be at least as good as the commercial-to-commercial benchmark in section 1, with no systematic bias that varies with index level. Under Design B the limit should be relaxed by the benchmark spread of positional differences measured in the same study. Write the numeric criteria into the protocol before data collection, along with what happens if they are not met (investigate, change the algorithm under the lifecycle's change control, repeat on new data, never tune on the test data).
@@ -162,6 +182,7 @@ This section lists questions to put to the right people. It is not advice.
 - A self-test command that runs the noise, drift, packet-loss and marker-timing checks and writes a standard report.
 - A comparison tool that imports a commercial export, aligns it, and produces the Bland-Altman, category and transition outputs above.
 - A noise-injection test (section 7.6).
+- Event-anchored summary and Pk functions for the comparison tool (section 7.4a), tested against hand-worked examples.
 
 ## 12. Open questions
 
@@ -175,5 +196,8 @@ This section lists questions to put to the right people. It is not advice.
 - Intrapatient reproducibility of the BISxp monitor (Anesthesiology 2006): https://boris.unibe.ch/20436
 - Bland-Altman reporting standards: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7278016/
 - Connor's example code for reading BIS VISTA USB data: https://pmc.ncbi.nlm.nih.gov/articles/PMC8449791/table/T3
+- Wehrman JJ et al. The relationship of bispectral index values to conscious state: an analysis of two volunteer cohort studies. Br J Anaesth 2025;134:727-35. doi:10.1016/j.bja.2024.09.032
+- Smith WD, Dutton RC, Smith NT. Measuring the performance of anesthetic depth indicators. Anesthesiology 1996;84:38-51
+- Casey CP et al. Evaluation of putative signatures of consciousness using specific definitions of responsiveness, connectedness, and consciousness. Br J Anaesth 2024;132:300-11 (cited by Wehrman et al. for the 20 s window; not read here)
 - Medtronic BISx specifications (noise figure, update rate): https://www.medtronic.com/covidien/en-gb/products/oem-monitoring-solutions/bis-brain-monitoring/bis-loc-2-channel-oem-module.html
 - MHRA clinical investigation notification: https://gov.uk/notify-mhra-about-a-clinical-investigation-for-a-medical-device
