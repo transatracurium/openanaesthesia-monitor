@@ -3,7 +3,7 @@
 **Version 0.3, draft for review. Research use only. Not a medical device.**
 Licence: CC BY-SA 4.0. Author: drafted with Claude for Alice Humphreys, 1–7 December 2026.
 
-*v0.1 (1 Dec) was a web scoping search. v0.2 added a structured PubMed search (method and log in section 9). v0.3 expands the Wehrman et al. entry (section 1) after reading its full text. This is still a single-reviewer search of one database, not a PRISMA systematic review. Before claiming novelty in a grant or paper, repeat it in Embase and IEEE Xplore, search GitHub and Zenodo, and have a second reviewer screen.*
+*v0.1 (1 Dec) was a web scoping search. v0.2 added a structured PubMed search (method and log in section 9). v0.3 expands the Wehrman et al. entry (section 1) after reading its full text. Section 8a (background reading) was added later on 7 Dec 2026. This is still a single-reviewer search of one database, not a PRISMA systematic review. Before claiming novelty in a grant or paper, repeat it in Embase and IEEE Xplore, search GitHub and Zenodo, and have a second reviewer screen.*
 
 *Naming: "the open nociception index" is the module's neutral working name (NOL is a registered trademark of Medasense); a final name is still to be chosen.*
 
@@ -105,6 +105,10 @@ Check the full texts for code or data availability statements before claiming no
 - **Open-source PPG.** Stevens G et al. Sensors 2024;24:3766. doi:10.3390/s24123766. PMID 38931550. Off-the-shelf PPG hardware with open Python processing (NeuroKit) gave HR and RR comparable to approved devices.
 - **Low-cost commercial EEG.** Hoymork SC et al. Acta Anaesthesiol Scand 2007;51:210–6. doi:10.1111/j.1399-6576.2006.01213.x. PMID 17330331. The Cerebral State Monitor was marketed as a low-cost BIS alternative, but it was proprietary.
 - From v0.1 (web sources, not PubMed-indexed): Caillet et al. veterinary LSTM depth-of-anaesthesia toolbox (Front Med Eng 2024); UPV Valencia student EEG project; Ochoa Gómez et al. OpenBCI EEG during propofol anaesthesia (Universidad de Antioquia); HealthyPi, FreePulse and HeartView 2.0 open patient monitors. None include processed EEG or nociception.
+
+## 8a. Background reading (filed 7 Dec 2026; not yet used in OAM design)
+- **Cerebral oximetry.** Tosh W, Patteril M. *Cerebral oximetry.* BJA Educ 2016;16:417-21. doi:10.1093/bjaed/mkw024. A teaching review of near-infrared spectroscopy (Beer-Lambert law, near and far emitter-detector separation, baseline 60-80%, a fall of more than 12% from baseline as a carotid surgery ischaemia threshold). Secondary source with mostly cardiac surgery evidence. Cerebral oximetry is not in any current OAM plan.
+- **Case for routine processed EEG.** Berger-Estilita J, Absalom AR, Gelb AW. *Making brain monitoring routine: why processed EEG monitoring should be standard practice.* J Clin Monit Comput 2026;40:965-73. doi:10.1007/s10877-026-01453-9. Open-access opinion commentary. Argues for pattern-based reading of the raw EEG, spectrogram and density spectral array rather than a single proprietary index, and that benefit is likeliest in older, high-risk patients. Declared interests include speaker fees and consulting for Medtronic. Points that may matter later, taken from its text and not checked in the cited papers: BIS can fall after neuromuscular block alone (Schuller et al., Br J Anaesth 2015;115 Suppl 1:i95-103), and commercial burst-suppression ratios underestimate suppression compared with visual analysis (Muhlhofer et al., Br J Anaesth 2017;118:755-61).
 
 ## 9. Search method and log (PubMed, 7 Dec 2026)
 | Query | Hits | Kept |
