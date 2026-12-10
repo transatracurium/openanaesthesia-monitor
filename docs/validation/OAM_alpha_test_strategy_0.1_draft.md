@@ -180,9 +180,9 @@ This section lists questions to put to the right people. It is not advice.
 ## 11. Tools that would help (not yet written)
 
 - A self-test command that runs the noise, drift, packet-loss and marker-timing checks and writes a standard report.
-- A comparison tool that imports a commercial export, aligns it, and produces the Bland-Altman, category and transition outputs above.
+- A comparison tool that imports a commercial export, aligns it, and produces the Bland-Altman, category and transition outputs above. *(10 Dec 2026: partly written for VitalDB as `oam/vitaldb_compare.py`, with the statistics in `oam/agreement.py`; transition outputs and a BIS Vista importer are not written. See `vitaldb_exploratory_run.md`.)*
 - A noise-injection test (section 7.6).
-- Event-anchored summary and Pk functions for the comparison tool (section 7.4a), tested against hand-worked examples.
+- Event-anchored summary and Pk functions for the comparison tool (section 7.4a), tested against hand-worked examples. *(10 Dec 2026: Pk written and tested in `oam/agreement.py`; the event-anchored 20 s summary is not written.)*
 
 ## 12. Open questions
 

@@ -22,6 +22,7 @@ Openness is necessary here but not sufficient: a transparent algorithm still nee
 | Event marking (induction, intubation, incision, stimulus, etc.) | Written. |
 | Dashboard (raw EEG, DSA with the 30-47 Hz band marked, index and components, trend, event buttons) | Written (`python -m oam.dashboard`). The data behind it is tested; the window itself has not yet been run on a real screen. |
 | Replay viewer (stored values, DSA from recorded raw, events, quality ticks, time slider) | Written (`python -m oam.replay`). Headless output and the reader are tested; the interactive window has not been run on a real screen. The EDF reader is tested on a hand-built file, not on a file from pyEDFlib. |
+| VitalDB client and exploratory OpenIBIS-R vs recorded BIS comparison (Bland-Altman for repeated measures, band agreement, Pk, lag) | Written (`python -m oam.vitaldb_compare`; see [docs/validation/vitaldb_exploratory_run.md](docs/validation/vitaldb_exploratory_run.md)). Tested on synthetic `.vital` files only; **not yet run on real VitalDB cases**. Exploratory, not validation. |
 | Kugler staging, SEF, EMG, ECG/HRV | Planned. |
 | Open nociception index | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
 | Cerebral oximetry | Planned. |
@@ -36,6 +37,7 @@ python -m oam.run --board cyton --port /dev/ttyUSB0 --out ./case001   # Cyton vi
 python -m oam.dashboard --board synthetic --realtime              # live display, no hardware
 python -m oam.snapshot --out demo.png                            # draw the dashboard layout to a PNG
 python -m oam.replay SESSION_DIR [--png out.png --t 120]            # review a recorded session (stored values + DSA from raw)
+python -m oam.vitaldb_compare --n 15 --seed 2026 --out results/vitaldb_explore   # exploratory OpenIBIS-R vs BIS on VitalDB (downloads data)
 ```
 
 Output is written to the chosen folder: `oam.db` (SQLite: OpenIBIS depth, burst-suppression ratio, components, weights, validity flags, events, signal quality) and `raw.edf` (the raw EEG, so every score can be recomputed offline). The synthetic demo's values are not calibrated physiology and mean nothing clinically.
