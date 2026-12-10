@@ -1,6 +1,7 @@
 numpy
 scipy
 brainflow      # hardware access: OpenBCI Cyton / Cyton+Daisy / Ganglion (not installed in the build sandbox)
+vitaldb        # VitalDB open dataset: reads .vital case files (MIT; pulls in pandas)
 pyedflib       # EDF+ raw recording (optional; falls back to .npy chunks)
 pytest         # tests
 matplotlib     # snapshot figures (and tests)

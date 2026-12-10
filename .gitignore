@@ -8,3 +8,6 @@ __pycache__/
 raw_chunks/
 demo/
 case*/
+# exploratory and validation outputs (contain or derive from third-party data)
+results/
+*.vital
