@@ -152,7 +152,7 @@ def compare_case(bc: vc.BisCase, label: str):
     eeg = bc.eeg.get(EEG_TRACK)
     if eeg is None:
         raise ValueError(f"{label}: no {EEG_TRACK}")
-    t_o, d_o, v_o, _, nseg = openibis_on_segments(eeg, bc.fs)
+    t_o, d_o, v_o, bsr_o, nseg = openibis_on_segments(eeg, bc.fs)
     bis = bc.numeric.get("BIS/BIS")
     if bis is None:
         raise ValueError(f"{label}: no BIS/BIS")
@@ -184,7 +184,8 @@ def compare_case(bc: vc.BisCase, label: str):
         pearson_r=r, pk_band=pk, lag_s=lag, r_at_lag=r_lag,
         mean_bis=float(np.mean(y)) if n else float("nan"),
         mean_openibis=float(np.mean(x)) if n else float("nan"), sha256=bc.sha256)
-    return res, dict(t=tb[keep], openibis=x, bis=y)
+    return res, dict(t=tb[keep], openibis=x, bis=y,
+                     oi_series=dict(t=t_o, depth=d_o, valid=v_o, bsr=bsr_o))
 
 
 def pooled_summary(results, pairs, n_boot=2000, seed=0):
