@@ -96,7 +96,7 @@ class EdfRecorder:
     """EDF+ raw recorder using pyEDFlib (pip install pyedflib). 16-bit EDF+; physical range is
     limited to +/-3276.7 uV (0.1 uV resolution) because EDF+ is 16-bit - larger excursions
     (artefact) are clipped in the file. For the full ADS1299 range use BDF+ instead.
-    UNTESTED in this repo's sandbox (pyEDFlib not installable there)."""
+    Round trip tested in tests/test_acquisition.py with pyEDFlib 0.1.42."""
 
     PMAX = 3276.7
 
@@ -108,7 +108,10 @@ class EdfRecorder:
                                       physical_min=-self.PMAX - 0.1, physical_max=self.PMAX,
                                       digital_min=-32768, digital_max=32767, transducer="", prefilter="")
                                  for nm in channel_names])
-        self.w.setHeader(dict(patientcode=patient, equipment=equipment))
+        # Individual setters: setHeader() needs every header key in recent pyEDFlib
+        # (0.1.42 raises KeyError: 'technician' for a partial dict).
+        self.w.setPatientCode(patient)
+        self.w.setEquipment(equipment)
         self._buf = np.zeros((self.n, 0))
 
     def write(self, data):
