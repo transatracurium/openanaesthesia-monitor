@@ -15,7 +15,7 @@
 | pyqtgraph, matplotlib | Plotting. | MIT / matplotlib licence (BSD-style). |
 | NumPy, SciPy | Numerics, filtering, resampling. | BSD-3-Clause |
 | pyEDFlib | Optional EDF+ recording. | BSD-3-Clause |
-| Shimmer3R GSR+ (Consensys GSR development kit; Shimmer Research Ltd) | Planned alpha-2 input for skin conductance and PPG (open nociception index work). **Closed hardware, bought off the shelf**; chosen on 7 Dec 2026 so that alpha prototypes use no home-built electronics. OAM will record its raw samples, calibration parameters, model and firmware version, and will use its own detectors, not Shimmer's derived values (PHIL-001, 003, 004, 010). | Hardware designs not found published (not confirmed with the vendor). Vendor says its firmware is open source on GitHub; the Shimmer3 and Shimmer3R use different firmware. Radio type, GSR resolution and noise floor, and sustained sampling rates are **unconfirmed**; questions sent to the vendor 7 Dec 2026. See "Closed-hardware input" below. |
+| Shimmer3R GSR+ (Consensys GSR development kit; Shimmer Research Ltd) | Planned alpha-2 input for skin conductance and PPG (open nociception index work). **Closed hardware, bought off the shelf**; chosen on 7 Dec 2026 so that alpha prototypes use no home-built electronics. OAM will record its raw samples, calibration parameters, model and firmware version, and will use its own detectors, not Shimmer's derived values (PHIL-001, 003, 004, 010). | Hardware designs not found published. Shimmer3R firmware is published at https://github.com/ShimmerResearch/shimmer3r-firmware (licence not yet checked). Vendor confirmed on 11 Dec 2026: Classic Bluetooth SPP (RFCOMM) and BLE 5.4; raw 12-bit GSR counts streamed with the active range; not a medical device. GSR **noise floor** and **sustained GSR + PPG throughput** are still **unconfirmed**. See "Closed-hardware input" below. |
 | pyshimmer (https://github.com/seemoo-lab/pyshimmer) | Candidate Python interface to the Shimmer. **Not a dependency yet.** | Listed as GPL-3.0 (a third-party BrainFlow pull request describes it as GPL v3.0); whether it is "v3 only" or "or later" is not checked. Documented for Shimmer3 LogAndStream firmware; Shimmer3R support not verified. A draft BrainFlow pull request adds a Shimmer3 board over Bluetooth SPP; it is not merged. |
 
 Known differences from galadriana/openibis, noted when it was read (verify in the files themselves): the MATLAB constant written `43-1` where the paper has 43.1; the Python takes the mid-band mean over frequency bins where the paper's listing takes it over epochs; and the Python uses `trim_mean(x, 0.5)`, which is not MATLAB's `trimmean(x, 50)`. Do not use that repository as a test oracle for this port without resolving these.
@@ -31,6 +31,28 @@ The skin-conductance and PPG input for the alpha is closed, commercial hardware.
 - Keep the source behind OAM's acquisition interface so that another front end can replace it. The vendor's earlier Shimmer3 GSR+ is already listed as discontinued by at least one reseller.
 - OAM's own hardware designs (CERN-OHL-S-2.0, planned) will not cover the Shimmer. Documentation should say plainly that this input is closed.
 - Revisit if the vendor's answers show that raw data cannot be streamed, or that the signal chain cannot meet the skin-conductance requirements in the open nociception index spec.
+
+### Vendor answers (Shimmer, 11 Dec 2026)
+
+Shimmer answered questions sent on 7 Dec 2026. Points that affect OAM:
+
+- **Radio.** Ezurio Vela IF820 dual-mode module: Classic Bluetooth (BR/EDR) and BLE 5.4. The unit appears as two devices, `Shimmer3R-XXXX-BT` and `Shimmer3R-XXXX-BLE`, with no PIN. Shimmer recommends the Classic serial port profile, which is RFCOMM under BlueZ on the Compute Module 5.
+- **GSR front end.** Range about 0.2–100 µS (spec sheet) or 0.2–125 µS (user guide), ±10%; ±3% for 1.5–45 µS. Four feedback ranges (40.2 kΩ, 287 kΩ, 1 MΩ, 3.3 MΩ), fixed or auto-selected. Bias 0.5 V, analogue bandwidth DC–15.9 Hz, 12-bit ADC (TI ADS7028, 3.0 V reference).
+- **Resolution per ADC count** is about 0.036, 0.0051, 0.0015 and 0.00044 µS on ranges 0–3. It is finer than 0.002 µS only when skin conductance is below about 4.5 µS. On range 0 a 0.02 µS fluctuation (Storm's minimum) is smaller than one count. Resolution is not noise; the noise floor was not given.
+- **Raw data.** Each GSR sample is an uncalibrated 16-bit word: top 2 bits are the active range, lower 12 bits are the ADC count. The conversion is in GSR+ User Guide section 3.2. OAM will store the raw word and convert it in its own code. The EEPROM has 2,032 bytes of user storage, readable and writable with LogAndStream firmware.
+- **Sampling.** Configurable 1–2048 Hz. Whether GSR at 50 Hz or more and PPG at 100 Hz or more can be streamed together without packet loss was not answered.
+- **Software.** Shimmer offers Python sample scripts and points to a third-party Python API; it also has C#, Java/Android and MATLAB APIs, and a JavaScript BLE API in development. Licences, and Shimmer3R support in pyshimmer, are not yet checked.
+- **Intended use.** Research instrument; not a medical device and not for clinical or diagnostic use. Research with healthy volunteers under ethics approval is within its intended use. OAM will use it for volunteer work only.
+- **Safety.** Shimmer states that GSR electrodes must not be attached to a participant while the unit is docked or connected by USB-C. OAM protocols must require battery-only operation while electrodes are attached.
+
+### Consequences for OAM
+
+- Store the range bits with every sample. Mask a short window around each range change (or fix the range for a session) so that range switches are not counted as fluctuations.
+- Flag samples on range 0 as unable to resolve 0.02 µS fluctuations.
+- Proposed change to the open nociception index spec: replace the resolution requirement with "quantisation step ≤ 0.005 µS and measured noise SD ≤ 0.002 µS", so that 0.02 µS is at least 10 × noise.
+- Before any recording: bench-test noise and accuracy with fixed reference resistors on each range (GSR+ User Guide section 8.1), and run a 1-hour streaming test with GSR and PPG enabled, logging packet loss.
+
+Still to confirm with the vendor: noise floor per range, sustained GSR + PPG throughput, per-unit calibration values, and software licences.
 
 ## Check of galadriana/openibis (20 Nov 2026, commit 6b83624)
 
