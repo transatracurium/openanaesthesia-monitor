@@ -22,3 +22,19 @@ In the first 15 VitalDB cases (`vitaldb_exploratory_run.md`), every case maintai
 
 ## What would count against the hypothesis
 H1 not significant, or a difference in medians below 5 points. Either result will be reported as plainly as a positive one.
+
+## Results (added 11 Dec 2026, after the run; plan above unchanged)
+
+Run at commit `9f623a8`. Raw outputs in `results/offset_confirm/` on the machine that ran it (git-ignored).
+
+- **Processed:** 29 of 30. Case 188 failed: the track index lists `BIS/EEG1_WAV` but its `.vital` file has no such track. Excluded, as the plan allows; no replacement.
+- **Classes:** 22 TIVA, 6 volatile, 1 mixed/unclear (excluded from H1).
+- **H1 supported.** Per-case mean OpenIBIS-R minus BIS: TIVA median +8.1 (n = 22), volatile median +0.8 (n = 6); difference 7.3 points (95% bootstrap CI 3.4 to 12.0); Mann–Whitney one-sided p = 0.0013. The difference exceeds the 5-point threshold set above.
+- **H2 supported.** In 18 TIVA cases with enough data in both bands, median difference +14.6 when BIS < 40 vs +6.6 at BIS 40–60; Wilcoxon one-sided p = 4 × 10⁻⁶.
+- **Descriptive.** Mean difference by BIS band, TIVA: +13.6 (<40), +6.7 (40–60), +2.2 (60–80), +4.5 (>80). Volatile: +2.7, −1.0, +0.5, +5.4. Per-case difference vs mean propofol Ce (TIVA): Spearman ρ = 0.09. Vs mean MAC (volatile): ρ = 0.66, but only 6 cases.
+
+**Reading.** On VitalDB, OpenIBIS-R agrees closely with the recorded BIS under volatile maintenance, and reads higher under propofol TIVA, increasingly so at deeper levels. The effect is smaller than in the 15 cases that suggested it (median difference 10.9 there), as expected when a hypothesis is tested on fresh data. It is not universal: three of the 22 TIVA cases had a mean difference at or below +0.3.
+
+**Not established.** Why. Candidate explanations, none tested: the commercial BIS engine handles propofol's EEG pattern differently from Connor's reimplementation; Connor's reference recordings may have been mostly volatile anaesthetics; or something specific to VitalDB's BIS module or engine version. Propofol dose itself didn't explain it (ρ = 0.09). The obvious next step is a spectral comparison of TIVA and volatile epochs at matched recorded BIS.
+
+**Implication for OAM.** Any claim of OpenIBIS-R agreement with BIS needs to be reported by maintenance agent. UK practice uses both, so OAM-DATA should stratify recruitment by TIVA vs volatile (it already plans to) and analyse them separately. No change to OpenIBIS-R is proposed on this evidence.

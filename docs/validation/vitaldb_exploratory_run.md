@@ -75,7 +75,9 @@ What the traces show (first four cases):
 
 For comparison, Wehrman et al. (BJA 2025) reported r = 0.675 between OpenIBIS and a BIS Vista replaying volunteer EEG.
 
-Next questions (don't tune on these 15 cases; use a fresh sample to test any change):
+**Follow-up (11 Dec 2026):** the offset is mainly a propofol TIVA effect. It was found in these 15 cases and then confirmed on 29 fresh cases under a pre-registered plan: OpenIBIS-R reads a median 7 points higher than BIS under TIVA, and agrees under volatile anaesthesia. See [vitaldb_prereg_agent_offset.md](vitaldb_prereg_agent_offset.md).
+
+Original next questions (don't tune on these 15 cases; use a fresh sample to test any change):
 - Does the deep-level offset coincide with the BIS monitor's burst suppression (`BIS/SR`), its EMG, or a particular drug (volatile vs TIVA)? Pull SR, EMG and the case's anaesthetic from `/cases`.
 - Which BIS engine and module VitalDB recorded from; Connor's reference was BIS Vista.
 - Whether a simple artefact rejection would remove the spikes, as a pre-registered change tested on new cases.
