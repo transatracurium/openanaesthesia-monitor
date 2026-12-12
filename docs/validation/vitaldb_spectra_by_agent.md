@@ -25,6 +25,11 @@ All 44 analysed cases (15 hypothesis-generating + 29 confirmation; 1 mixed case 
   3. *The recorded BIS is the one that's off* under one agent. Matching on recorded BIS assumes BIS is the reference; these data can't say which index better reflects the patient.
 - **Artefact.** openibis assumes artefact-free EEG (Connor 2022, constraint 3); VitalDB's raw EEG is unfiltered intraoperative signal. Connor's emulation paper showed added white noise lifts BIS (+10 at about 4.5 µV) while 50/60 Hz mains barely affects it. The larger 60 Hz peak in TIVA cases may mark noisier recordings, and broadband noise would raise component 2. It accounts for at most about a quarter of the effect here.
 
+## Reproduced with Connor's original code (12 Dec 2026)
+At Connor's request, the offset was checked with his published MATLAB code (`reference/connor2022/openibis.m`, run in GNU Octave; `analysis/octave_crosscheck.py`) on nine VitalDB cases (6 TIVA, 3 volatile), segment by segment exactly as the OAM engine is run. Per-case mean difference from the recorded BIS was the same for the original code and the OAM engine to within 0.01 points in every case: TIVA +6.4 to +16.4 (BIS < 40: +11.8 to +38.5), volatile −4.2 to +3.8. **The TIVA offset is a property of openibis itself, not of the OAM port.**
+
+The cross-check did find one port error: `trimmean` rounding (floor instead of MATLAB's round), affecting about 1 epoch in 1,000 by up to ~9.5 points. It is fixed; it made no difference to any result above (≤ 0.006 points on case means). Details in `docs/engine/ENGINE_STATUS.md`.
+
 ## Next steps
 - Ask Connor whether ibis/ezibis code, or the agent used in each of his 12 reference patients, can be shared. Running ibis on VitalDB TIVA cases would show whether the offset comes from openibis's simplifications (candidate 1) or from the engine generation (candidate 2).
 - Find out which BIS monitor and engine VitalDB recorded from.

@@ -32,14 +32,23 @@ Change with `--derivation NAME:POS[:NEG]` (e.g. `L:0:2` for Fp1-F7).
 ## Verification status - read before relying on anything
 * **Tested here (28 tests):** streaming engine == literal line-by-line port of the paper's listing (max diff ~1e-13);
   chunk-size invariance; resampler gain/phase/alias rejection; gap filling; end-to-end synthetic run with packet loss.
-* **NOT done:** no comparison with the author's own MATLAB output or with real BIS values. Both ports were written by
-  the same reader of the listing, so agreement between them does not rule out a shared misreading. Synthetic EEG is
-  not calibrated physiology (absolute scores on it mean nothing). Octave was unavailable to run the original code.
+* **Cross-checked against the original code (12 Dec 2026):** Connor's published MATLAB listing, transcribed verbatim
+  (code only; comments dropped) into `reference/connor2022/openibis.m`, was run in GNU Octave 8.4 with the signal
+  package and two MATLAB-compatibility shims (`nanmean`, `trimmean`; `reference/connor2022/octave_compat/`). Driver:
+  `analysis/octave_crosscheck.py`. This found one real port error: `trimmean(x,50)` rounding. MATLAB removes
+  round(n/4) values from each end; the ports used floor. It matters whenever the 30 s window holds NaN rows from
+  burst-suppressed epochs (not only partial windows, as previously assumed), and changed about 1 epoch in 1,000 on
+  VitalDB data by up to ~9.5 points. After the fix the engine equals the Octave run to ~1e-13 (synthetic EEG; VitalDB
+  case 580, volatile, 5,414 epochs; case 4685, TIVA, 11,521 epochs). Before the fix, means over nine VitalDB cases differed by at most 0.006 points.
+* **Still NOT done:** a person proof-reading the `.m` transcription against the paper's Table (lines are numbered for
+  this); the same run in MATLAB rather than Octave (the `trimmean` rounding rule comes from MATLAB's documentation and
+  is reproduced by the shim, not by MATLAB itself); comparison with the author's own outputs. Synthetic EEG is not
+  calibrated physiology (absolute scores on it mean nothing).
 * **Untested here:** `BrainFlowSource` (BrainFlow not installable in the sandbox), `EdfRecorder` (pyEDFlib likewise;
   its round-trip test auto-runs when installed). Cyton+Daisy runs at 125 Hz and its packet counter may not step by 1 -
   gap filling then disables itself with a warning.
-* **To confirm against the paper's published code:** (1) MATLAB `trimmean(x,50)` rounding when 25 % of n is not an integer
-  (floor used; affects only partial 30 s windows); (2) licence/permission to redistribute a port of the listing.
+* **Permission:** Connor (email, 12 Dec 2026): openibis has no code licence; as published literature it may be used,
+  modified and translated for academic purposes with appropriate citation.
 * **Behaviour worth knowing:** MATLAB `min/max` ignore NaN, so when every epoch in the 30 s window is burst-suppressed
   the EEG score collapses to 0 and the output equals the BSR score x BSR weight - reproduced deliberately.
 

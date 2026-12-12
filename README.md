@@ -49,7 +49,9 @@ Default derivations are `L` = channel 0 and `R` = channel 1, each against the bo
 Read [docs/engine/ENGINE_STATUS.md](docs/engine/ENGINE_STATUS.md) before relying on anything. In short:
 
 * **Done:** the streaming engine agrees with a line-by-line port of the paper's listing (maximum difference about 1e-13); chunk-size invariance; resampler gain and alias rejection; gap filling; an end-to-end synthetic run with packet loss. 28 tests pass in the build environment.
-* **Not done:** comparison with the original author's output or with real BIS values. Both ports came from one reading of the listing, so their agreement does not rule out a shared misreading.
+* **Cross-checked against Connor's original code (12 Dec 2026):** the published MATLAB listing, transcribed verbatim into `reference/connor2022/openibis.m` and run in GNU Octave, gives the same output as the streaming engine to about 1e-13 on synthetic EEG and on nine VitalDB cases, after fixing one rounding difference in `trimmean` (see `docs/engine/ENGINE_STATUS.md`). The transcription should still be proof-read by a person against the paper's Table, and the check repeated in MATLAB.
+* **Compared with real BIS:** exploratory VitalDB work in `docs/validation/`; Connor's original code reproduces the same agent-dependent offset.
+* **Not done:** comparison with the author's own outputs.
 * **Provisional policies** (warm-up, gap and artefact handling) are OAM choices, not from the paper, and are for the Algorithm Governance Board to decide.
 
 ## Repository layout
