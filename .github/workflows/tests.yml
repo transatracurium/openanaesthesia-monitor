@@ -11,5 +11,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq octave octave-signal   # cross-check vs Connor's original code
       - run: pip install numpy scipy pyedflib matplotlib pytest vitaldb
       - run: python -m pytest -q
