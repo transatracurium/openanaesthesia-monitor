@@ -21,10 +21,15 @@ MATLAB SEMANTICS THAT MATTER (and are reproduced here)
     * bound() uses min(max(x,lo),hi). MATLAB max/min IGNORE NaN, so piecewise(NaN,...)
       returns yp(1) rather than NaN. numpy.fmax/fmin have the same behaviour.
     * movmean(x,[k,0]) shrinks at the start of the record.
-    * trimmean(.,50) ignores NaN. UNVERIFIED: MATLAB's rounding when 25 % of n is not an
-      integer (only affects partial 30 s windows); floor() is used here.
+    * trimmean(.,50) ignores NaN and removes round(n/4) values from each end (MATLAB's
+      default 'round' flag). This matters whenever the 30 s window holds NaN rows from
+      burst-suppressed epochs. Until 12 Dec 2026 floor() was used here, which differed from
+      Connor's code in about 1 epoch in 1,000 on VitalDB data, by up to ~9.5 points.
 
-NOT VALIDATED against the author's own output. See README "Verification status".
+Cross-checked 12 Dec 2026 against Connor's published MATLAB code run in GNU Octave
+(reference/connor2022/, analysis/octave_crosscheck.py): identical to ~1e-13 on synthetic
+and VitalDB EEG after the trimmean fix. Not yet checked against MATLAB itself or against
+the author's own outputs. See README "Verification status".
 """
 import numpy as np
 from scipy import signal
@@ -104,7 +109,7 @@ def trimmean(x, percent):
     n = x.size
     if n == 0:
         return np.nan
-    k = int(np.floor(n * (percent / 100) / 2))       # UNVERIFIED rounding, see header
+    k = int(np.floor(n * (percent / 100) / 2 + 0.5))  # MATLAB 'round' (nearest, halves up); see header
     return float(np.mean(x[k:n - k]))
 
 

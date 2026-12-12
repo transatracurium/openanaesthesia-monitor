@@ -106,7 +106,7 @@ def _trimmean_50(x):
     n = x.size
     if n == 0:
         return np.nan
-    k = int(np.floor(n * 0.25))                 # UNVERIFIED MATLAB rounding; see reference
+    k = int(np.floor(n * 0.25 + 0.5))           # MATLAB trimmean 'round': nearest, halves up (checked vs Octave run of Connor's code, 12 Dec 2026)
     return float(x[k:n - k].mean())
 
 
