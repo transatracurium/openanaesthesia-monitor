@@ -92,6 +92,13 @@ def test_pipeline_end_to_end_with_packet_loss(tmp_path):
     a = db.execute("select avg(depth) from openibis where derivation='L' and valid=1 and t_data_end_s between 125 and 148").fetchone()[0]
     g = db.execute("select avg(depth) from openibis where derivation='L' and valid=1 and t_data_end_s between 250 and 298").fetchone()[0]
     assert a > g + 20
+    # EEG metrics are stored every 0.5 s per derivation; the gap is flagged; Kugler is not valid
+    n, gaps, kv, emg = db.execute("select count(*), sum(flag_gap), sum(kugler_valid), avg(emg_db) "
+                                  "from metrics where derivation='L'").fetchone()
+    assert abs(n - ((300 - 8) * 2 + 1)) <= 2 and gaps >= 2 and kv == 0 and emg is not None   # resampler delay
+    sef_aw, sef_ga = (db.execute("select avg(sef95) from metrics where derivation='L' and valid=1 "
+                                 "and t_data_end_s between ? and ?", w).fetchone()[0] for w in ((20, 95), (220, 295)))
+    assert sef_aw > sef_ga
 
 
 def test_artefact_flagging(tmp_path):

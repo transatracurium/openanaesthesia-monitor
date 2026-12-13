@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
-"""Acquisition -> montage -> 128 Hz -> OpenIBIS -> storage. One OpenIBIS engine per derivation.
+"""Acquisition -> montage -> 128 Hz -> OpenIBIS + EEG metrics -> storage. One set of engines per derivation.
+
+Per derivation: OpenIBIS-R (depth, BSR), EegMetrics (band powers, SEF90/95, alpha/delta ratio,
+OAM SQI), EmgMeter (70-110 Hz, from the board-rate signal when fs >= 250 Hz) and the OAM
+Kugler-type stager (experimental: its results are flagged invalid; see oam.kugler).
 
 PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Board to review):
   * Packet loss: interpolate to keep timing; mark output invalid for 5 s (loss <= 0.1 s) or 65 s.
@@ -15,6 +19,8 @@ import numpy as np
 from . import __version__
 from .gaps import fill_gaps, detect_step
 from .openibis import OpenIBIS, FS as FS_ALG
+from .eegmetrics import EegMetrics, EmgMeter
+from .kugler import KuglerStager
 from .resample import StreamResampler
 
 log = logging.getLogger("oam")
@@ -30,12 +36,18 @@ class Derivation:
 
 class Monitor:
     def __init__(self, source, derivations, store=None, recorder=None, channel_names=None,
-                 max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None, on_samples=None):
+                 max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None, on_samples=None,
+                 on_metrics=None, kugler_experimental=False):
         self.src, self.der, self.store, self.rec = source, list(derivations), store, recorder
         self.fs = int(source.fs)
         self.names = channel_names or [f"ch{i + 1}" for i in range(source.n_ch)]
         self.engines = {d.name: OpenIBIS() for d in self.der}
         self.rs = {d.name: StreamResampler(self.fs, FS_ALG) for d in self.der}
+        self.metrics = {d.name: EegMetrics() for d in self.der}
+        self.emg = {d.name: EmgMeter(self.fs) for d in self.der}
+        self.kugler = {d.name: KuglerStager(experimental=kugler_experimental) for d in self.der}
+        self.on_metrics = on_metrics          # optional: on_metrics(name, MetricsResult, KuglerResult|None)
+        self.latest_metrics, self.latest_kugler = {}, {}
         self.max_abs, self.hold, self.on_result = max_abs_uv, artefact_hold_s, on_result
         self.on_samples = on_samples          # optional: on_samples(name, x_128hz) for displays
         self._events = queue.Queue()          # events requested from other threads (e.g. a GUI)
@@ -97,6 +109,7 @@ class Monitor:
                     self.stats["lost"] += lost
                     hold = 5.0 if lost <= 0.1 * self.fs else 65.0
                     for e in self.engines.values(): e.invalidate(hold + 1.0)
+                    for m in self.metrics.values(): m.mark_gap(lost / self.fs + 1.0)
                     if self.store: self.store.add_quality(self.stream_time(), "packet_loss", str(lost))
                     log.warning("lost %d samples", lost)
         self.t_samples += data.shape[1]
@@ -105,6 +118,8 @@ class Monitor:
         for d in self.der:
             x = data[d.pos] - (data[d.neg] if d.neg is not None else 0.0)
             self._quality(d.name, x)
+            for _, e_db in self.emg[d.name].push(x):
+                self.metrics[d.name].set_emg(e_db)
             y = self.rs[d.name].push(x)
             if self.on_samples and y.size:
                 self.on_samples(d.name, y)
@@ -114,6 +129,16 @@ class Monitor:
                 if self.store: self.store.add_epoch(d.name, r)
                 if self.on_result: self.on_result(d.name, r)
                 results.append((d.name, r))
+                self.kugler[d.name].set_bsr(r.bsr)
+            ks = self.kugler[d.name].push(y)
+            kmap = {round(k.t_data_end_s, 3): k for k in ks}
+            for m in self.metrics[d.name].push(y):
+                k = kmap.get(round(m.t_data_end_s, 3), self.latest_kugler.get(d.name))
+                self.latest_metrics[d.name] = m
+                if k is not None:
+                    self.latest_kugler[d.name] = k
+                if self.store and hasattr(self.store, "add_metrics"): self.store.add_metrics(d.name, m, k)
+                if self.on_metrics: self.on_metrics(d.name, m, k)
         return results
 
     def run(self, duration_s=None, stop=None, status_every_s=10.0):

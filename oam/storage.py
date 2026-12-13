@@ -14,6 +14,9 @@ _EPOCH_COLS = ["epoch", "t_data_end_s", "depth", "bsr", "c_sedation_db", "c_gene
                "mixed_score", "epoch_suppressed", "psd_available", "sawtooth", "n_window_epochs", "valid"]
 
 
+from .eegmetrics import ROW_COLS as _METRIC_COLS
+
+
 class SQLiteStore:
     def __init__(self, path, commit_every_s=2.0):
         self.path = str(path)
@@ -24,10 +27,13 @@ class SQLiteStore:
         CREATE TABLE IF NOT EXISTS openibis(
             derivation TEXT, t_wall REAL, {', '.join(c + ' REAL' for c in _EPOCH_COLS)});
         CREATE INDEX IF NOT EXISTS ix_openibis ON openibis(derivation, epoch);
+        CREATE TABLE IF NOT EXISTS metrics(
+            derivation TEXT, t_wall REAL, {', '.join(c + ' REAL' for c in _METRIC_COLS)},
+            kugler_stage TEXT, kugler_valid REAL);
         CREATE TABLE IF NOT EXISTS events(t_stream_s REAL, t_wall REAL, code TEXT, text TEXT);
         CREATE TABLE IF NOT EXISTS quality(t_stream_s REAL, t_wall REAL, kind TEXT, detail TEXT);
         """)
-        self._pend = {"openibis": [], "events": [], "quality": []}
+        self._pend = {"openibis": [], "metrics": [], "events": [], "quality": []}
         self._every, self._last = commit_every_s, time.time()
 
     def set_meta(self, **kv):
@@ -38,6 +44,13 @@ class SQLiteStore:
     def add_epoch(self, derivation, res):
         r = res.row()
         self._pend["openibis"].append((derivation, time.time(), *[float(r[c]) for c in _EPOCH_COLS]))
+        self._maybe()
+
+    def add_metrics(self, derivation, m, k=None):
+        r = m.row()
+        self._pend["metrics"].append((derivation, time.time(), *[float(r[c]) for c in _METRIC_COLS],
+                                      k.stage if k is not None else None,
+                                      float(k.valid) if k is not None else 0.0))
         self._maybe()
 
     def add_event(self, t_stream_s, code, text=""):
@@ -52,6 +65,7 @@ class SQLiteStore:
 
     def flush(self):
         q = {"openibis": f"INSERT INTO openibis VALUES({','.join('?' * (2 + len(_EPOCH_COLS)))})",
+             "metrics": f"INSERT INTO metrics VALUES({','.join('?' * (4 + len(_METRIC_COLS)))})",
              "events": "INSERT INTO events VALUES(?,?,?,?)", "quality": "INSERT INTO quality VALUES(?,?,?,?)"}
         for t, rows in self._pend.items():
             if rows:
