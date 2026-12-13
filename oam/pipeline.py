@@ -6,7 +6,8 @@ Per derivation: OpenIBIS-R (depth; uses its own simplified BSR internally, as Co
 published code does), OpenBSR (the reported BSR; Connor 2025), EegMetrics (band powers, SEF90/95, alpha/delta ratio,
 OAM SQI), EmgMeter (70-110 Hz, from the board-rate signal when fs >= 250 Hz) and the OAM
 Kugler-type stager - the PRIMARY depth output (OpenIBIS-R is secondary); enabled by default,
-research use only, not validated (see oam.kugler).
+research use only, not validated (see oam.kugler). If EOG channels are given, each derivation is
+first cleaned of ocular artefact by regression (oam.eog); EOG is never used as evidence of state.
 
 PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Board to review):
   * Packet loss: interpolate to keep timing; mark output invalid for 5 s (loss <= 0.1 s) or 65 s.
@@ -23,6 +24,7 @@ from .gaps import fill_gaps, detect_step
 from .openibis import OpenIBIS, FS as FS_ALG
 from .eegmetrics import EegMetrics, EmgMeter
 from .kugler import KuglerStager
+from .eog import EogRegressor, bipolar_eog
 from .openbsr import OpenBSR
 from .resample import StreamResampler
 
@@ -40,7 +42,7 @@ class Derivation:
 class Monitor:
     def __init__(self, source, derivations, store=None, recorder=None, channel_names=None,
                  max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None, on_samples=None,
-                 on_metrics=None, kugler_enabled=True):
+                 on_metrics=None, kugler_enabled=True, eog=None):
         self.src, self.der, self.store, self.rec = source, list(derivations), store, recorder
         self.fs = int(source.fs)
         self.names = channel_names or [f"ch{i + 1}" for i in range(source.n_ch)]
@@ -51,6 +53,10 @@ class Monitor:
         self.latest_bsr = {}
         self.emg = {d.name: EmgMeter(self.fs) for d in self.der}
         self.kugler = {d.name: KuglerStager(enabled=kugler_enabled) for d in self.der}
+        # optional ocular-artefact removal: eog = (loc, roc, io) board channel indices. Used only
+        # to clean the EEG (bipolar HEOG/VEOG regression, oam.eog); never evidence of state.
+        self.eog = tuple(eog) if eog is not None else None
+        self.eog_reg = ({d.name: EogRegressor(self.fs, 1, 2) for d in self.der} if self.eog else {})
         self.on_metrics = on_metrics          # optional: on_metrics(name, MetricsResult, KuglerResult|None)
         self.latest_metrics, self.latest_kugler = {}, {}
         self.max_abs, self.hold, self.on_result = max_abs_uv, artefact_hold_s, on_result
@@ -122,9 +128,12 @@ class Monitor:
         self.t_samples += data.shape[1]
         if self.rec: self.rec.write(data)
         results = []
+        heog_veog = bipolar_eog(*(data[i] for i in self.eog)) if self.eog else None
         for d in self.der:
             x = data[d.pos] - (data[d.neg] if d.neg is not None else 0.0)
-            self._quality(d.name, x)
+            self._quality(d.name, x)                 # artefact check on the uncleaned signal
+            if self.eog:
+                x = self.eog_reg[d.name].push(x[None, :], heog_veog)[0]
             for _, e_db in self.emg[d.name].push(x):
                 self.metrics[d.name].set_emg(e_db)
             y = self.rs[d.name].push(x)
