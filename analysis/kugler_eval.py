@@ -28,7 +28,7 @@ from vitaldb_offset_explore import EXTRA, classify         # noqa: E402
 ORDER = {s: i for i, s in enumerate(kg.STAGES)}
 
 
-def run_case(cl, cid, min_s=60):
+def run_case(cl, cid, min_s=60, thresholds=None):
     bc = cl.load_bis(cid, numeric_tracks=EXTRA)
     x = bc.eeg["BIS/EEG1_WAV"]
     tr = bc.numeric.get
@@ -37,7 +37,7 @@ def run_case(cl, cid, min_s=60):
     rows = []
     for a, b in cmp.contiguous_runs(x, int(min_s * kg.FS)):
         sr = tr("BIS/SR")
-        st = kg.KuglerStager(experimental=True)
+        st = kg.KuglerStager(thresholds=thresholds)
         chunk = 16 * kg.FS
         for i in range(a, b, chunk):
             t_now = (i + chunk) / kg.FS

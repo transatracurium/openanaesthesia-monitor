@@ -96,19 +96,24 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 
 import numpy as np
+from scipy import signal as _sig
+from scipy import stats as _stats
 
 FS = 128
 STRIDE = 64
 EPOCH = 2 * FS
 KUGLER_BANDS = {"delta": (0.5, 3.5), "theta": (3.5, 7.5), "alpha": (7.5, 12.5), "beta": (12.5, 30.0)}
 EXTRA_BANDS = {"sigma": (12.0, 15.0), "beta_hi": (15.0, 30.0), "gamma": (30.0, 47.0)}
-LABELS = ("flat", "beta", "delta", "theta_high", "theta_mid", "theta_low", "alpha", "mixed")
+LABELS = ("flat", "beta", "eye", "delta", "theta_high", "theta_mid", "theta_low", "alpha", "mixed")
+CONTEXT_S = 10.0                                   # context for the eye-movement test (revision 3)
+_EYE_B, _EYE_A = _sig.butter(2, [0.5, 3.5], "bandpass", fs=FS)
 STAGES = ("A0", "A1", "A2", "B0", "B1", "B2", "C0", "C1", "C2", "D0", "D1", "D2", "E", "F")
 
 THRESHOLDS = dict(
-    flat_rms_uv=2.0, gamma_uv=1.5, rel_beta=0.3, rel_delta=0.5, delta_rms_uv=6.0,
+    flat_rms_uv=2.0, gamma_uv=1.2, rel_beta=0.3, rel_delta=0.5, delta_rms_uv=6.0,
     rel_theta=0.2, theta_mid_uv=3.0, theta_high_uv=5.0, rel_alpha=0.2, sigma_uv=3.0,
     alpha_slow_hz=9.0, window_s=30.0, f_bsr_pct=5.0, d0_min=0.1,
+    eye_alpha_rel=0.05, eye_kurtosis=0.5, awake_first_frac=0.5,   # revision 3
 )
 
 
@@ -148,8 +153,9 @@ class KuglerStager:
     def set_bsr(self, bsr_pct):
         self._bsr = float(bsr_pct) if np.isfinite(bsr_pct) else 0.0
 
-    def label_epoch(self, x):
-        """Label of one 2 s epoch, its alpha peak frequency, and whether spindles are present."""
+    def label_epoch(self, x, ctx=None):
+        """Label of one 2 s epoch, its alpha peak frequency, and whether spindles are present.
+        ctx: the last CONTEXT_S seconds ending with this epoch, for the eye-movement test."""
         th = self.th
         x = x - np.polyval(np.polyfit(self._t, x, 1), self._t)
         p = np.abs(np.fft.rfft(x * self._w)) ** 2
@@ -170,6 +176,9 @@ class KuglerStager:
         if gamma_rms >= th["gamma_uv"] or bandp(*EXTRA_BANDS["beta_hi"]) / tot >= th["rel_beta"]:
             return "beta", apeak, spindle
         if rel["delta"] >= th["rel_delta"] and np.sqrt(bp["delta"]) >= th["delta_rms_uv"]:
+            if (ctx is not None and len(ctx) >= int(CONTEXT_S * FS) and rel["alpha"] < th["eye_alpha_rel"]
+                    and _stats.kurtosis(_sig.filtfilt(_EYE_B, _EYE_A, ctx)) > th["eye_kurtosis"]):
+                return "eye", apeak, spindle   # delta that is transient and peaky, with almost no alpha
             return "delta", apeak, spindle
         if rel["theta"] >= th["rel_theta"]:
             a = np.sqrt(bp["theta"])
@@ -189,8 +198,11 @@ class KuglerStager:
         apk = float(np.median(alpha_ep)) if alpha_ep else float("nan")
         theta = fr["theta_high"] + fr["theta_mid"] + fr["theta_low"]
         mid_high = fr["theta_high"] + fr["theta_mid"]
+        awake = fr["beta"] + fr["eye"]
         if self._bsr >= th["f_bsr_pct"]:
             s = "F"
+        elif awake >= th["awake_first_frac"]:
+            s = "A0"                           # revision 3: awake pattern outranks delta
         elif fr["delta"] >= 0.8:
             s = "E"
         elif fr["delta"] >= 0.5:
@@ -205,8 +217,8 @@ class KuglerStager:
             s = "C1"
         elif fr["theta_high"] >= 0.3:
             s = "C0"
-        elif fr["alpha"] + fr["beta"] >= 0.5:
-            slow = fr["alpha"] > fr["beta"] and np.isfinite(apk) and apk < th["alpha_slow_hz"]
+        elif fr["alpha"] + awake >= 0.5:
+            slow = fr["alpha"] > awake and np.isfinite(apk) and apk < th["alpha_slow_hz"]
             s = "A2" if slow else "A0"
         elif fr["alpha"] >= 0.2 and theta > 0:
             s = "A2"
@@ -225,13 +237,16 @@ class KuglerStager:
         x = np.asarray(samples, float).ravel()
         if x.size == 0:
             return []
-        self._buf = np.concatenate((self._buf, x))[-(EPOCH + 4 * STRIDE + x.size):]
+        keep = max(EPOCH, int(CONTEXT_S * FS)) + 4 * STRIDE + x.size
+        self._buf = np.concatenate((self._buf, x))[-keep:]
         self._total += x.size
         out = []
         while self._total >= self._next:
             back = self._total - self._next
-            seg = self._buf[len(self._buf) - back - EPOCH:len(self._buf) - back]
-            lab, apk, spin = self.label_epoch(seg)
+            end = len(self._buf) - back
+            seg = self._buf[end - EPOCH:end]
+            ctx = self._buf[max(0, end - int(CONTEXT_S * FS)):end]
+            lab, apk, spin = self.label_epoch(seg, ctx)
             self._labels.append(lab)
             self._apeak.append(apk)
             self._spindle.append(spin)
