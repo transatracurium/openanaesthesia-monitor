@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """
-kugler.py - OAM rule-based Kugler-type EEG stage (A0 ... F). EXPERIMENTAL.
+kugler.py - OAM rule-based Kugler-type EEG stage (A0 ... F).
+
+OAM's PRIMARY depth-of-anaesthesia output (decision: A. Humphreys, 13 Dec 2026); OpenIBIS-R
+is secondary. Enabled by default. Research use only: NOT validated (see revision 2 below).
 
 LABEL: "OAM Kugler-type stage". This is NOT Narcotrend and NOT a validated classifier.
 Narcotrend's automated staging is proprietary (multivariate discriminant functions trained
@@ -83,6 +86,9 @@ roughly -0.3 for revision 1 in an approximate re-run).
 B and C stages were almost never assigned. BIS is not a reference standard for stages. Until
 the rules are rebuilt and validated on expert-labelled frontal EEG, every result has
 valid=False unless the stager is created with experimental=True (research use only).
+13 Dec 2026, later: made the primary output and ENABLED BY DEFAULT (decision: A. Humphreys).
+valid is now False only while the 30 s window is filling, during an artefact or packet-loss
+hold (invalidate()), or if the stager is created with enabled=False.
 """
 from __future__ import annotations
 
@@ -118,9 +124,10 @@ class KuglerResult:
 class KuglerStager:
     """Streaming OAM Kugler-type staging for one derivation. Feed 128 Hz uV samples."""
 
-    def __init__(self, thresholds=None, experimental=False):
+    def __init__(self, thresholds=None, enabled=True):
         self.th = dict(THRESHOLDS, **(thresholds or {}))
-        self.experimental = experimental
+        self.enabled = enabled
+        self._invalid_until = 0.0
         self._labels = deque(maxlen=int(self.th["window_s"] * FS / STRIDE))
         self._apeak = deque(maxlen=self._labels.maxlen)
         self._spindle = deque(maxlen=self._labels.maxlen)
@@ -131,6 +138,10 @@ class KuglerStager:
         self._w = np.hanning(EPOCH)
         self._f = np.fft.rfftfreq(EPOCH, 1.0 / FS)
         self._t = np.arange(EPOCH)
+
+    def invalidate(self, seconds):
+        """Mark results invalid for `seconds` of data from now (artefact or packet loss)."""
+        self._invalid_until = max(self._invalid_until, self._total / FS + seconds)
 
     def set_bsr(self, bsr_pct):
         self._bsr = float(bsr_pct) if np.isfinite(bsr_pct) else 0.0
@@ -207,7 +218,8 @@ class KuglerStager:
 
     def push(self, samples):
         """Returns a list of KuglerResult, one per 0.5 s once 2 s of data have arrived.
-        valid is False until the 30 s window is full, and always unless experimental=True."""
+        valid is False until the 30 s window is full, during an invalidate() hold, and always
+        if enabled=False."""
         x = np.asarray(samples, float).ravel()
         if x.size == 0:
             return []
@@ -223,6 +235,8 @@ class KuglerStager:
             self._spindle.append(spin)
             s, fr, apk_med = self.stage()
             full = len(self._labels) == self._labels.maxlen
-            out.append(KuglerResult(self._next / FS, s, fr, apk_med, valid=full and self.experimental))
+            t_end = self._next / FS
+            ok = full and self.enabled and t_end > self._invalid_until
+            out.append(KuglerResult(t_end, s, fr, apk_med, valid=ok))
             self._next += STRIDE
         return out

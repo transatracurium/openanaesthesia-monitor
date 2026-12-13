@@ -54,7 +54,7 @@ def test_display_buffer_and_events(tmp_path):
     buf = DisplayBuffer(["L", "R"])
     store = SQLiteStore(tmp_path / "oam.db")
     mon = Monitor(src, [Derivation("L", 0), Derivation("R", 1)], store, None, None,
-                  on_result=buf.on_result, on_samples=buf.on_samples)
+                  on_result=buf.on_result, on_samples=buf.on_samples, on_metrics=buf.on_metrics)
     mon.request_event("IND", "from another thread")      # queued before the run starts
     mon.run(150)
     s = buf.snapshot()
@@ -63,6 +63,8 @@ def test_display_buffer_and_events(tmp_path):
     assert np.isfinite(s["dsa"]["L"][:, -1]).all() and np.isnan(s["dsa"]["L"][:, 0]).all()
     assert s["trend"]["L"].shape[1] == 4 and s["trend"]["L"].shape[0] > 200
     assert s["latest"]["R"].epoch > 200
+    kt = s["kugler_trend"]["L"]                               # primary output: Kugler-type stage
+    assert kt.shape[1] == 3 and kt.shape[0] > 200 and kt[:, 2].mean() > 0.8
     import sqlite3
     ev = sqlite3.connect(tmp_path / "oam.db").execute("select code, text from events").fetchall()
     assert ev == [("IND", "from another thread")]

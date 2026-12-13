@@ -11,7 +11,7 @@
 | Alpha/delta ratio | alpha ÷ delta power, linear and dB | Tested on synthetic |
 | OAM SQI, 0–100 | 100 × fraction of clean 0.5 s steps in the last 60 s × impedance factor. A step is not clean if, in its last 1 s: clipping (≥ 500 µV), flat line (peak-to-peak < 0.5 µV), a sample-to-sample step > 100 µV, mains (±1 Hz of 50/60 Hz) exceeding 0.5–47 Hz power, EMG above threshold, or packet loss. Impedance factor: 1 at ≤ 10 kΩ, 0.5 at 50 kΩ, 0 above 200 kΩ; 1 if never measured (reported as `impedance_known`). **An OAM definition, not comparable with the BIS SQI.** | Tested on synthetic |
 | EMG | 70–110 Hz power, dB re 1 µV², 1 s Hann periodogram on the board-rate signal; only when fs ≥ 250 Hz (Cyton yes; VitalDB's 128 Hz EEG no). SQI EMG flag at 15 dB (provisional). | Tested on synthetic |
-| Kugler-type stage | Rule-based, A0–F; see below. **`valid` is always False unless the stager is created with `experimental=True`.** | **Failed first sanity check** |
+| Kugler-type stage | **PRIMARY depth output** (decision 13 Dec 2026; OpenIBIS-R secondary). Rule-based, A0–F, revision 2; enabled by default; invalid while the 30 s window fills and during artefact/packet-loss holds. | Revision 1 failed; revision 2 plausible vs BIS on held-out cases, **not validated** |
 | BSR (reported) | **OpenBSR** (Connor, Anesth Analg 2025;140:220–3; `oam/openbsr.py`), recommended by Connor over openibis's simplified ±5 µV rule. Adaptive threshold: mean of 1–30 Hz and 31–47 Hz power (dB) against a threshold scaled by the 95th percentile of 1–20 Hz power over 20 min; % suppressed over 63 s. Connor reports Lin's r_c 0.998 against the A-2000. OpenIBIS-R keeps its own simplified BSR internally, as in the published openibis, so the index is unchanged. | Port equals Connor's code in Octave exactly; see below |
 
 **Impedance.** The OpenBCI Cyton measures impedance by injecting a lead-off current, which disturbs the EEG, so it is a separate check rather than continuous. `EegMetrics.set_impedance(kΩ)` takes the latest worst-electrode value; the Cyton check itself is not yet implemented.
@@ -19,6 +19,8 @@
 **Differences from the OAM specification (section 10):** the specification gives delta as 0.5–4 Hz; here 0.1–1 Hz is reported separately as "slow" and delta is 1–4 Hz. The specification doesn't give an SEF frequency range; 0.5–30 Hz was chosen to match the BIS ceiling. Both are easy to change.
 
 ## Kugler-type stage (`oam/kugler.py`)
+**Update 13 Dec 2026:** superseded in detail by revision 2 (rules from Kugler's own comparative table, frontal arousal gate, amplitude criteria; `docs/validation/kugler_revision2.md`) and made OAM's primary depth output, enabled by default. The paragraphs below describe revision 1 and are kept for the record.
+
 Labelled "OAM Kugler-type stage", not Narcotrend. Stage list and descriptions from Kugler as given in Schultz & Schultz, US 6,011,990 (Narcotrend; priority 1995, expired), which matches the OAM specification's A0–A2, B0–B2, C0–C2, D0–D2, E, F. Narcotrend assigns stages with discriminant functions trained on expert-labelled EEG; no open algorithm exists. OAM labels each 2 s epoch by its dominant activity (flat, delta, high or low theta, alpha, beta, mixed) and stages from the fractions over 30 s, using Kugler's 30/50/80% time cut-offs for C and D and provisional thresholds elsewhere. F when BSR ≥ 5%.
 
 ## First sanity check on real data (13 Dec 2026; 4 VitalDB cases, 2 TIVA, 2 volatile)

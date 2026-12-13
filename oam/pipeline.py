@@ -5,7 +5,8 @@
 Per derivation: OpenIBIS-R (depth; uses its own simplified BSR internally, as Connor's
 published code does), OpenBSR (the reported BSR; Connor 2025), EegMetrics (band powers, SEF90/95, alpha/delta ratio,
 OAM SQI), EmgMeter (70-110 Hz, from the board-rate signal when fs >= 250 Hz) and the OAM
-Kugler-type stager (experimental: its results are flagged invalid; see oam.kugler).
+Kugler-type stager - the PRIMARY depth output (OpenIBIS-R is secondary); enabled by default,
+research use only, not validated (see oam.kugler).
 
 PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Board to review):
   * Packet loss: interpolate to keep timing; mark output invalid for 5 s (loss <= 0.1 s) or 65 s.
@@ -39,7 +40,7 @@ class Derivation:
 class Monitor:
     def __init__(self, source, derivations, store=None, recorder=None, channel_names=None,
                  max_abs_uv=500.0, artefact_hold_s=6.0, on_result=None, on_samples=None,
-                 on_metrics=None, kugler_experimental=False):
+                 on_metrics=None, kugler_enabled=True):
         self.src, self.der, self.store, self.rec = source, list(derivations), store, recorder
         self.fs = int(source.fs)
         self.names = channel_names or [f"ch{i + 1}" for i in range(source.n_ch)]
@@ -49,7 +50,7 @@ class Monitor:
         self.openbsr = {d.name: OpenBSR() for d in self.der}
         self.latest_bsr = {}
         self.emg = {d.name: EmgMeter(self.fs) for d in self.der}
-        self.kugler = {d.name: KuglerStager(experimental=kugler_experimental) for d in self.der}
+        self.kugler = {d.name: KuglerStager(enabled=kugler_enabled) for d in self.der}
         self.on_metrics = on_metrics          # optional: on_metrics(name, MetricsResult, KuglerResult|None)
         self.latest_metrics, self.latest_kugler = {}, {}
         self.max_abs, self.hold, self.on_result = max_abs_uv, artefact_hold_s, on_result
@@ -95,6 +96,7 @@ class Monitor:
         if bad:
             self.stats["artefact_chunks"] += 1
             self.engines[name].invalidate(self.hold + 1.0)
+            self.kugler[name].invalidate(self.hold + 1.0)
             if self.store: self.store.add_quality(self.stream_time(), kind, name)
 
     def process_chunk(self, ch):
@@ -113,6 +115,7 @@ class Monitor:
                     self.stats["lost"] += lost
                     hold = 5.0 if lost <= 0.1 * self.fs else 65.0
                     for e in self.engines.values(): e.invalidate(hold + 1.0)
+                    for k in self.kugler.values(): k.invalidate(min(hold, 30.0) + 1.0)
                     for m in self.metrics.values(): m.mark_gap(lost / self.fs + 1.0)
                     if self.store: self.store.add_quality(self.stream_time(), "packet_loss", str(lost))
                     log.warning("lost %d samples", lost)

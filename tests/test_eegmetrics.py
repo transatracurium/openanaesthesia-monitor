@@ -103,7 +103,7 @@ def test_row_has_every_column():
 
 # --- OAM Kugler-type stage ---------------------------------------------------------------
 def stage_of(x, bsr=0.0):
-    s = kg.KuglerStager(experimental=True)
+    s = kg.KuglerStager()
     s.set_bsr(bsr)
     out = s.push(x)
     assert out[-1].valid
@@ -179,6 +179,15 @@ def test_chunk_size_invariance():
     assert [round(a[1], 9) for a in e1] == [round(a[1], 9) for a in e2]
 
 
-def test_kugler_is_invalid_unless_experimental():
+def test_kugler_enabled_by_default_with_holds():
+    # primary output: valid by default once the 30 s window is full
     out = kg.KuglerStager().push(sine(10, 30))
-    assert out[-1].stage == "A0" and not out[-1].valid
+    assert out[-1].stage == "A0" and out[-1].valid
+    assert not out[0].valid                                         # window still filling
+    assert not any(r.valid for r in kg.KuglerStager(enabled=False).push(sine(10, 30)))
+    k = kg.KuglerStager()
+    k.push(sine(10, 30)[:FS * 40])
+    k.invalidate(5.0)                                               # artefact hold
+    out = k.push(sine(10, 30)[FS * 40:])
+    assert not any(r.valid for r in out if r.t_data_end_s <= 45.0)
+    assert all(r.valid for r in out if r.t_data_end_s > 45.0)

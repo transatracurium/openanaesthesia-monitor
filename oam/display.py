@@ -5,13 +5,17 @@ display.py - thread-safe display state shared between the acquisition thread (wr
 a GUI or snapshot renderer (reader). No GUI code here, so it is tested without a screen.
 
 Holds, per derivation: the last `raw_s` seconds of 128 Hz EEG, a rolling DSA matrix, the
-index/BSR trend, and the latest OpenIBIS result with all its components.
+Kugler-type stage trend (the primary output), the OpenIBIS-R/BSR trend (secondary), and the
+latest results with all their components.
 """
 from __future__ import annotations
 import threading
 from collections import deque
 import numpy as np
 from .dsa import DsaEngine
+from .kugler import STAGES
+
+STAGE_ORD = {s: i for i, s in enumerate(STAGES)}     # A0 = 0 ... F = 13; "?" -> NaN
 
 FS = 128
 
@@ -28,6 +32,7 @@ class DisplayBuffer:
         self._dsa = {n: np.full((self.freqs.size, self.dsa_cols), np.nan) for n in self.names}
         self._dsa_t = {n: 0.0 for n in self.names}                   # stream time of newest column
         self._trend = {n: deque(maxlen=int(trend_minutes * 60 * 2)) for n in self.names}
+        self._ktrend = {n: deque(maxlen=int(trend_minutes * 60 * 2)) for n in self.names}
         self._latest = {}
         self._metrics = {}                  # latest EEG metrics (incl. OpenBSR) per derivation
         self._events = []
@@ -46,6 +51,8 @@ class DisplayBuffer:
     def on_metrics(self, name, m, k=None):
         with self._lock:
             self._metrics[name] = (m, k)
+            if k is not None and (not self._ktrend[name] or self._ktrend[name][-1][0] != k.t_data_end_s):
+                self._ktrend[name].append((k.t_data_end_s, STAGE_ORD.get(k.stage, np.nan), k.valid))
 
     def on_result(self, name, r):
         # The trend's BSR is OpenBSR (Connor 2025) when available; OpenIBIS-R's internal,
@@ -70,6 +77,7 @@ class DisplayBuffer:
                 dsa={n: self._dsa[n].copy() for n in self.names},
                 dsa_t={n: self._dsa_t[n] for n in self.names},
                 trend={n: np.array(self._trend[n], float).reshape(-1, 4) for n in self.names},
+                kugler_trend={n: np.array(self._ktrend[n], float).reshape(-1, 3) for n in self.names},
                 latest=dict(self._latest),
                 metrics=dict(self._metrics),
                 events=list(self._events),

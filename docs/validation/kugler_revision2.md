@@ -59,3 +59,11 @@ re-run approximately, gave about −0.3 with 18–28 % unclassified.
   even on held-out cases because they come from the same centre and device.
 - Possible proxy calibration: Sleep-EDF (PhysioNet; R&K-scored Fpz-Cz) for the C/D/E boundaries,
   using the R&K equivalents in Kugler's table. Sleep is not anaesthesia.
+
+## Decision, 13 Dec 2026 (later)
+Alice Humphreys decided that the OAM Kugler-type stage is **OAM's primary depth-of-anaesthesia
+output, enabled by default**, with OpenIBIS-R as the secondary output. The dashboard and snapshot
+now lead with the stage and its trend; OpenIBIS-R, BSR, SEF95 and SQI sit beneath it. The stage
+is invalid (shown greyed, "INVALID") while its 30 s window fills, during artefact holds (6 s + 1)
+and after packet loss (up to 31 s). The limits above still apply; validation against
+expert-staged frontal EEG is now the priority for the primary output.

@@ -7,13 +7,14 @@ dashboard.py - live display (PyQt6 + pyqtgraph). RESEARCH USE ONLY.
     python -m oam.dashboard --board cyton --port /dev/ttyUSB0 --out ./case001
 
 Layout (OAM specification section 14, for the modules that exist so far): per derivation a
-tile with the index and its components, a DSA with the 30-47 Hz band marked, an
-index/BSR trend, and the raw EEG. Buttons mark events. Invalid values are shown greyed and
+tile led by the OAM Kugler-type stage (PRIMARY output) with OpenIBIS-R (secondary), BSR,
+SEF95 and SQI beneath it; a Kugler stage trend; a DSA with the 30-47 Hz band marked; an
+OpenIBIS-R/BSR trend; and the raw EEG. Buttons mark events. Invalid values are shown greyed and
 labelled INVALID, never hidden or replaced (PHIL-005).
 
 STATUS: the data layer behind this window (oam.display, oam.dsa) is tested without a screen.
 This window itself has NOT been run on a real display yet - expect first-run fixes.
-Kugler staging, EMG, open nociception index and cerebral oximetry tiles do not exist yet.
+EMG, open nociception index and cerebral oximetry tiles do not exist yet.
 """
 from __future__ import annotations
 import argparse
@@ -24,6 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from .display import DisplayBuffer, colour_lut, DSA_DB_RANGE
+from .kugler import STAGES
 from .pipeline import Monitor, Derivation, EVENT_CODES
 from .sources import BrainFlowSource, SyntheticSource
 from .storage import SQLiteStore, make_recorder
@@ -97,11 +99,21 @@ def main(argv=None):
         col = QtWidgets.QVBoxLayout()
         cols.addLayout(col, 1)
         tile = QtWidgets.QLabel(f"{n}: waiting for data")
-        tile.setStyleSheet("font-size:28px;font-weight:bold;")
+        tile.setStyleSheet("font-size:36px;font-weight:bold;")
+        second = QtWidgets.QLabel("")
+        second.setStyleSheet("font-size:20px;")
         detail = QtWidgets.QLabel("")
         detail.setStyleSheet("font-size:12px;")
         col.addWidget(tile)
+        col.addWidget(second)
         col.addWidget(detail)
+
+        kplot = pg.PlotWidget(title="OAM Kugler-type stage (primary); invalid values not drawn")
+        kplot.setYRange(-0.5, len(STAGES) - 0.5)
+        kplot.invertY(True)                                   # A0 at the top, F at the bottom
+        kplot.getAxis("left").setTicks([[(i, s_) for i, s_ in enumerate(STAGES)]])
+        c_k = kplot.plot(pen=pg.mkPen("b", width=2))
+        col.addWidget(kplot, 2)
 
         dsa_plot = pg.PlotWidget(title=f"DSA {n}  (dashed lines: 30 and 47 Hz)")
         dsa_img = pg.ImageItem()
@@ -114,7 +126,7 @@ def main(argv=None):
         dsa_plot.setLabel("bottom", "minutes (0 = now)")
         col.addWidget(dsa_plot, 3)
 
-        trend = pg.PlotWidget(title="OpenIBIS-R (black) and BSR % (red); invalid values not drawn")
+        trend = pg.PlotWidget(title="OpenIBIS-R (secondary, black) and BSR % (red); invalid values not drawn")
         trend.setYRange(0, 100)
         c_idx = trend.plot(pen=pg.mkPen("k", width=2))
         c_bsr = trend.plot(pen=pg.mkPen("r"))
@@ -123,8 +135,8 @@ def main(argv=None):
         raw = pg.PlotWidget(title="raw EEG, last 10 s (uV)")
         c_raw = raw.plot(pen=pg.mkPen("k", width=1))
         col.addWidget(raw, 2)
-        parts[n] = dict(tile=tile, detail=detail, dsa_img=dsa_img, dsa_plot=dsa_plot,
-                        c_idx=c_idx, c_bsr=c_bsr, c_raw=c_raw)
+        parts[n] = dict(tile=tile, second=second, detail=detail, dsa_img=dsa_img, dsa_plot=dsa_plot,
+                        c_idx=c_idx, c_bsr=c_bsr, c_raw=c_raw, c_k=c_k)
 
     row = QtWidgets.QHBoxLayout()
     root.addLayout(row)
@@ -145,21 +157,27 @@ def main(argv=None):
         for n in names:
             p = parts[n]
             r = s["latest"].get(n)
+            mk = s.get("metrics", {}).get(n)
+            mm, kk = (mk[0], mk[1]) if mk else (None, None)
+            if kk is not None and kk.valid:
+                p["tile"].setText(f"{n}   Kugler-type stage {kk.stage}")
+                p["tile"].setStyleSheet("font-size:36px;font-weight:bold;color:black;")
+            else:
+                p["tile"].setText(f"{n}   Kugler-type stage --   INVALID")
+                p["tile"].setStyleSheet("font-size:36px;font-weight:bold;color:grey;")
+            bsr_txt = f"BSR {mm.bsr:.0f}%" if mm is not None and mm.bsr == mm.bsr else "BSR --"
+            extra = (f"   SEF95 {mm.sef95:4.1f} Hz   SQI {mm.sqi:3.0f}" if mm is not None else "")
+            oi = (f"OpenIBIS-R {r.depth:5.1f}" if r is not None and r.valid else "OpenIBIS-R -- (invalid)")
+            p["second"].setText(f"{oi}   {bsr_txt}{extra}")
             if r is not None:
-                mk = s.get("metrics", {}).get(n)
-                mm = mk[0] if mk else None
-                bsr_txt = f"BSR {mm.bsr:.0f}%" if mm is not None and mm.bsr == mm.bsr else "BSR --"
-                extra = (f"   SEF95 {mm.sef95:4.1f} Hz   SQI {mm.sqi:3.0f}" if mm is not None else "")
-                if r.valid:
-                    p["tile"].setText(f"{n}   OpenIBIS-R {r.depth:5.1f}   {bsr_txt}{extra}")
-                    p["tile"].setStyleSheet("font-size:28px;font-weight:bold;color:black;")
-                else:
-                    p["tile"].setText(f"{n}   OpenIBIS-R --   INVALID")
-                    p["tile"].setStyleSheet("font-size:28px;font-weight:bold;color:grey;")
                 p["detail"].setText(
                     f"sedation {r.c_sedation_db:.1f} dB | general {r.c_general_db:.1f} dB | low/mid {r.c_lowmid_db:.1f} dB | "
                     f"weights gen {r.general_weight:.2f} bsr {r.bsr_weight:.2f} (index's own BSR {r.bsr:.0f}%) | window {r.n_window_epochs} epochs"
                     f"{' | K-complex detected' if r.sawtooth else ''}{'' if r.psd_available else ' | no spectrum (burst suppression)'}")
+            kt = s.get("kugler_trend", {}).get(n)
+            if kt is not None and kt.size:
+                xk = (kt[:, 0] - kt[-1, 0]) / 60.0
+                p["c_k"].setData(xk, np.where(kt[:, 2] > 0, kt[:, 1], np.nan), connect="finite")
             m = s["dsa"][n]
             span_min = m.shape[1] / 60.0
             p["dsa_img"].setImage(m, autoLevels=False)
