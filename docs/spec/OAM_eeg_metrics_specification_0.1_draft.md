@@ -1,0 +1,34 @@
+# OAM EEG metrics: SEF, band powers, SQI, EMG, Kugler-type stage, BSR (v0.1 draft)
+
+*13 Dec 2026. Code: `oam/eegmetrics.py`, `oam/kugler.py`, wired into `oam/pipeline.py` and stored in the `metrics` table. Research use only; nothing here is validated. All thresholds are provisional OAM choices for the Algorithm Governance Board.*
+
+## Outputs (every 0.5 s, per derivation, aligned with OpenIBIS-R's stride)
+
+| Output | Definition | Status |
+|---|---|---|
+| Band power: slow, delta, theta, alpha, beta, gamma | 0.1–1, 1–4, 4–8, 8–12, 12–30, 30–47 Hz, half-open. Absolute dB re 1 µV² and % of 0.25–47 Hz power. Welch over the last 8 s (4 s Hann segments, 50% overlap, linear detrend; 0.25 Hz bins). | Tested on synthetic signals |
+| SEF90, SEF95 | Frequency below which 90/95% of 0.5–30 Hz power lies, interpolated within the bin. NaN when 0.5–30 Hz power < 1 µV² (avoids the BIS bug Connor found, which returns 30 Hz for an isoelectric EEG). | Tested on synthetic; **disagrees with VitalDB's recorded BIS SEF** (below) |
+| Alpha/delta ratio | alpha ÷ delta power, linear and dB | Tested on synthetic |
+| OAM SQI, 0–100 | 100 × fraction of clean 0.5 s steps in the last 60 s × impedance factor. A step is not clean if, in its last 1 s: clipping (≥ 500 µV), flat line (peak-to-peak < 0.5 µV), a sample-to-sample step > 100 µV, mains (±1 Hz of 50/60 Hz) exceeding 0.5–47 Hz power, EMG above threshold, or packet loss. Impedance factor: 1 at ≤ 10 kΩ, 0.5 at 50 kΩ, 0 above 200 kΩ; 1 if never measured (reported as `impedance_known`). **An OAM definition, not comparable with the BIS SQI.** | Tested on synthetic |
+| EMG | 70–110 Hz power, dB re 1 µV², 1 s Hann periodogram on the board-rate signal; only when fs ≥ 250 Hz (Cyton yes; VitalDB's 128 Hz EEG no). SQI EMG flag at 15 dB (provisional). | Tested on synthetic |
+| Kugler-type stage | Rule-based, A0–F; see below. **`valid` is always False unless the stager is created with `experimental=True`.** | **Failed first sanity check** |
+| BSR | Currently OpenIBIS-R's simplified ±5 µV rule. To be replaced by Connor's OpenBSR (Anesth Analg 2025;140:220–3), which he reports is almost exactly concordant with the BIS monitor (Lin's r_c 0.998), and which he recommends. **Waiting for the paper's Table 1 (code) to transcribe and cross-check in Octave.** | Pending |
+
+**Impedance.** The OpenBCI Cyton measures impedance by injecting a lead-off current, which disturbs the EEG, so it is a separate check rather than continuous. `EegMetrics.set_impedance(kΩ)` takes the latest worst-electrode value; the Cyton check itself is not yet implemented.
+
+**Differences from the OAM specification (section 10):** the specification gives delta as 0.5–4 Hz; here 0.1–1 Hz is reported separately as "slow" and delta is 1–4 Hz. The specification doesn't give an SEF frequency range; 0.5–30 Hz was chosen to match the BIS ceiling. Both are easy to change.
+
+## Kugler-type stage (`oam/kugler.py`)
+Labelled "OAM Kugler-type stage", not Narcotrend. Stage list and descriptions from Kugler as given in Schultz & Schultz, US 6,011,990 (Narcotrend; priority 1995, expired), which matches the OAM specification's A0–A2, B0–B2, C0–C2, D0–D2, E, F. Narcotrend assigns stages with discriminant functions trained on expert-labelled EEG; no open algorithm exists. OAM labels each 2 s epoch by its dominant activity (flat, delta, high or low theta, alpha, beta, mixed) and stages from the fractions over 30 s, using Kugler's 30/50/80% time cut-offs for C and D and provisional thresholds elsewhere. F when BSR ≥ 5%.
+
+## First sanity check on real data (13 Dec 2026; 4 VitalDB cases, 2 TIVA, 2 volatile)
+Not tuned on these cases.
+- **Kugler stage: fails.** Awake frontal EEG (recorded BIS 80–100) was mostly staged D (eye movements read as delta). Volatile anaesthesia at BIS 40–60 was mostly A (frontal anaesthetic alpha read as awake). Deep TIVA was mostly D0 or "?". Kugler's scheme was built on visual, largely posterior EEG; it does not transfer to frontal anaesthetic EEG by simple rules. This is presumably why Narcotrend uses trained classifiers. Rebuilding it needs expert-labelled frontal EEG; until then its output is flagged invalid.
+- **SEF95 vs the recorded BIS SEF: poor agreement.** r 0.16–0.23, OAM lower by 1.6–6.9 Hz, worst under TIVA. In one volatile case, widening the range to 0.5–47 Hz raised r to 0.72–0.76, but not in a TIVA case (r 0.08–0.16, bias −4.6 to −6.5 Hz). The BIS monitor's SEF definition (range, smoothing, artefact handling) is unpublished; Connor's disassembly may answer it.
+- **OAM SQI vs BIS SQI:** r 0.11–0.48, median OAM SQI 100. Different definitions are expected to differ; it suggests the OAM flags rarely trigger on VitalDB data, where the BIS SQI reacts to things OAM doesn't detect.
+
+## Next
+1. Transcribe OpenBSR, cross-check in Octave, replace the simplified BSR (and feed it to the Kugler stager and OpenIBIS-R's BSR input, keeping the original as a reference).
+2. Ask Connor what the A-2000's SEF routine computes (range, window, smoothing).
+3. Kugler: obtain expert-labelled frontal EEG (or Narcotrend-recorded cases) before rebuilding; consider whether the stage is worth keeping.
+4. Implement the Cyton impedance check.

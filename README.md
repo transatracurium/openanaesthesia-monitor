@@ -23,7 +23,10 @@ Openness is necessary here but not sufficient: a transparent algorithm still nee
 | Dashboard (raw EEG, DSA with the 30-47 Hz band marked, index and components, trend, event buttons) | Written (`python -m oam.dashboard`). The data behind it is tested; the window itself has not yet been run on a real screen. |
 | Replay viewer (stored values, DSA from recorded raw, events, quality ticks, time slider) | Written (`python -m oam.replay`). Headless output and the reader are tested; the interactive window has not been run on a real screen. The EDF reader is tested on a hand-built file, not on a file from pyEDFlib. |
 | VitalDB client and exploratory OpenIBIS-R vs recorded BIS comparison (Bland-Altman for repeated measures, band agreement, Pk, lag) | Written (`python -m oam.vitaldb_compare`; see [docs/validation/vitaldb_exploratory_run.md](docs/validation/vitaldb_exploratory_run.md)). First exploratory run on 15 cases 11 Dec 2026 (pooled r 0.59, bias +6.7). Exploratory, not validation. |
-| Kugler staging, SEF, EMG, ECG/HRV | Planned. |
+| EEG metrics: band powers (slow-gamma), SEF90/95, alpha/delta ratio, OAM SQI (artefact + impedance), EMG 70-110 Hz | Written and stored per 0.5 s ([spec](docs/spec/OAM_eeg_metrics_specification_0.1_draft.md)). Tested on synthetic signals; SEF95 disagrees with VitalDB's recorded BIS SEF (under investigation). |
+| OAM Kugler-type stage (A0-F) | Written, rule-based. **Failed its first sanity check on VitalDB; output flagged invalid** unless explicitly enabled for research. |
+| OpenBSR (Connor 2025) burst suppression | Pending: needs the paper's code table. OpenIBIS-R's simplified BSR is used meanwhile. |
+| ECG/HRV | Planned. |
 | Open nociception index | Planned; will be trained against commercial NOL output as a surrogate, which makes validation against independent clinical events essential. |
 | Cerebral oximetry | Planned. |
 
