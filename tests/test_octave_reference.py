@@ -39,3 +39,21 @@ def test_engine_equals_original_openibis_m():
     ok = np.isfinite(yp) & np.isfinite(yo)
     assert ok.sum() > 600
     assert np.max(np.abs(yp[ok] - yo[ok])) < 1e-9
+
+
+def test_openbsr_equals_original_openBSR_m():
+    sys.path.insert(0, str(ROOT / "analysis"))
+    import openbsr_crosscheck as xc
+    from oam import openbsr as ob
+    rng = np.random.default_rng(1)
+    parts = [rng.normal(0, 20, 128 * 120)]
+    for _ in range(20):
+        parts += [rng.normal(0, 30, 384), rng.normal(0, 1.5, 512)]
+    parts.append(rng.normal(0, 20, 128 * 60))
+    x = np.concatenate(parts)
+    o = xc.octave_openbsr([x])[0]
+    py = ob.OpenBSR().push(x)[:o.shape[0]]
+    assert len(py) == o.shape[0] > 500
+    assert np.max(np.abs(np.array([a.bsr for a in py]) - o[:, 0])) < 1e-9
+    assert all(a.suppressed == bool(m) for a, m in zip(py, o[:, 1]))
+    assert o[:, 0].max() > 5                                   # the test actually exercises suppression
