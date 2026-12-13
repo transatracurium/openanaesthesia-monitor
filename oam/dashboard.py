@@ -61,6 +61,7 @@ def main(argv=None):
     ap.add_argument("--realtime", action="store_true", help="(synthetic) run at real-time speed")
     ap.add_argument("--no-edf", action="store_true")
     ap.add_argument("--auto-quit", type=float, default=None, help="close the window after this many seconds (smoke test)")
+    ap.add_argument("--screenshot", default=None, help="save a PNG of the window just before --auto-quit closes it")
     args = ap.parse_args(argv)
 
     try:
@@ -111,7 +112,11 @@ def main(argv=None):
         kplot = pg.PlotWidget(title="OAM Kugler-type stage (primary); invalid values not drawn")
         kplot.setYRange(-0.5, len(STAGES) - 0.5)
         kplot.invertY(True)                                   # A0 at the top, F at the bottom
-        kplot.getAxis("left").setTicks([[(i, s_) for i, s_ in enumerate(STAGES)]])
+        major = [(i, s_) for i, s_ in enumerate(STAGES) if s_ in ("A0", "B0", "C0", "D0", "F")]
+        minor = [(i, s_) for i, s_ in enumerate(STAGES) if s_ not in dict(major).values()]
+        kplot.getAxis("left").setTicks([major, minor])      # minor labels appear when there is room
+        kplot.showGrid(y=True, alpha=0.15)
+        kplot.setLabel("bottom", "minutes (0 = now)")
         c_k = kplot.plot(pen=pg.mkPen("b", width=2))
         col.addWidget(kplot, 2)
 
@@ -196,6 +201,8 @@ def main(argv=None):
     timer.start(REFRESH_MS)
 
     if args.auto_quit:
+        if args.screenshot:
+            QtCore.QTimer.singleShot(int(args.auto_quit * 1000) - 300, lambda: (refresh(), win.grab().save(args.screenshot)))
         QtCore.QTimer.singleShot(int(args.auto_quit * 1000), app.quit)
     worker.start()
     win.resize(1500, 950)
