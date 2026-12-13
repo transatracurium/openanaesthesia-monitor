@@ -115,3 +115,69 @@ class SyntheticSource:
 
     def stop(self):
         pass
+
+
+class VitalDBSource:
+    """Plays a VitalDB case's recorded BIS-sensor EEG (128 Hz, uV; channels EEG1, EEG2) through
+    the monitor, for demonstration and offline checks. Research use only.
+
+    start_s/duration_s select a stretch of the case. Missing samples (NaN) are sent as flat
+    zeros, which the pipeline's flat-chunk rule marks invalid. If realtime, read() paces to
+    the wall clock multiplied by `speed`; otherwise `chunk_s` per call, as fast as possible.
+    `reference` holds the case's recorded numerics (BIS/BIS, BIS/SQI, BIS/SR, Primus/MAC,
+    Orchestra/PPF20_CE when present) with time re-based so that 0 = start_s, for overlay.
+    VitalDB data: Lee HC et al., Sci Data 2022;9:279, CC BY 4.0 (see THIRD_PARTY.md)."""
+
+    REF_TRACKS = ("BIS/BIS", "BIS/SQI", "BIS/SR", "Primus/MAC", "Orchestra/PPF20_CE")
+
+    def __init__(self, caseid, start_s=0.0, duration_s=None, chunk_s=0.25, realtime=False,
+                 speed=1.0, client=None):
+        from .vitaldb_client import VitalDBClient
+        cl = client or VitalDBClient()
+        bc = cl.load_bis(int(caseid), numeric_tracks=self.REF_TRACKS)
+        self.caseid, self.fs = int(caseid), int(round(bc.fs))
+        chans = [bc.eeg[k] for k in ("BIS/EEG1_WAV", "BIS/EEG2_WAV") if k in bc.eeg]
+        n = min(len(c) for c in chans)
+        a = int(start_s * self.fs)
+        b = n if duration_s is None else min(n, a + int(duration_s * self.fs))
+        self._x = np.vstack([c[a:b] for c in chans]).astype(float)
+        self.n_ch = self._x.shape[0]
+        self.start_s = a / self.fs
+        self.chunk = int(chunk_s * self.fs)
+        self.realtime, self.speed, self._pos, self._t0 = realtime, speed, 0, None
+        self.reference = {}
+        for name, tr in bc.numeric.items():
+            if tr is None:
+                continue
+            t = np.asarray(tr.t, float) - self.start_s
+            keep = (t >= 0) & (t <= self._x.shape[1] / self.fs) & np.isfinite(np.asarray(tr.v, float))
+            self.reference[name] = (t[keep], np.asarray(tr.v, float)[keep])
+        self.markers = []
+
+    def start(self):
+        self._t0 = time.time()
+
+    def read(self):
+        if self._pos >= self._x.shape[1]:
+            return None
+        if self.realtime:
+            avail = int((time.time() - self._t0) * self.fs * self.speed) - self._pos
+            if avail < 1:
+                time.sleep(0.01)
+                return Chunk(np.zeros((self.n_ch, 0)), None, np.zeros(0))
+            n = min(avail, self._x.shape[1] - self._pos)
+        else:
+            n = min(self.chunk, self._x.shape[1] - self._pos)
+        x = self._x[:, self._pos:self._pos + n].copy()
+        x[:, ~np.all(np.isfinite(x), axis=0)] = np.nan
+        if np.isnan(x).any():
+            x[:] = 0.0                    # flat chunk -> pipeline marks output invalid
+        t = (self._pos + np.arange(n)) / self.fs
+        self._pos += n
+        return Chunk(x, None, t)
+
+    def mark(self, code):
+        self.markers.append((self._pos / self.fs, code))
+
+    def stop(self):
+        pass

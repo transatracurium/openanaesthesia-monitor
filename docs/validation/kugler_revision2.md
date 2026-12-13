@@ -64,6 +64,23 @@ re-run approximately, gave about −0.3 with 18–28 % unclassified.
 Alice Humphreys decided that the OAM Kugler-type stage is **OAM's primary depth-of-anaesthesia
 output, enabled by default**, with OpenIBIS-R as the secondary output. The dashboard and snapshot
 now lead with the stage and its trend; OpenIBIS-R, BSR, SEF95 and SQI sit beneath it. The stage
-is invalid (shown greyed, "INVALID") while its 30 s window fills, during artefact holds (6 s + 1)
-and after packet loss (up to 31 s). The limits above still apply; validation against
+is invalid (shown greyed, "INVALID") while its 30 s window fills and after artefact or packet
+loss until the bad data has left the 30 s window (at least 30 s; 66 s after a long gap). The limits above still apply; validation against
 expert-staged frontal EEG is now the priority for the primary output.
+
+## Playback finding, 13 Dec 2026 — awake patients staged as deep anaesthesia
+Playing VitalDB cases 2850 (TIVA) and 3158 (volatile) through the dashboard
+(`python -m oam.dashboard --vitaldb <case> ...`) showed the **pre-induction awake period
+(recorded BIS 90–98) staged D1–E**, with only brief A0. Measured across the 29 cases with a
+recorded awake baseline before induction (first sustained BIS < 60), BIS ≥ 80 before induction
+was staged A0 63% of the time pooled, but **in 13 of 29 cases A0 under 25% of the time** (0% in
+59, 3573, 5305, 5784; 2–7% in 517, 1142, 3158, 5729). The pooled held-out figure above hid this.
+
+Likely cause: a quiet, still, awake patient has little EMG, so the arousal gate does not fire,
+and frontal eye movements and slow drift then satisfy the delta rule. This is the hazardous
+direction for a primary output: it would show an awake patient as deeply anaesthetised.
+**Until it is fixed, the stage must not be shown to clinicians as the primary output in any
+study with patients.** Candidate fixes, to be pre-specified and tested on fresh cases: an
+eye-movement detector (large, isolated 0.5–2 Hz transients with low 4–30 Hz content), use of
+both channels, requiring delta to be sustained and rhythmic rather than transient, and an
+explicit disagreement flag when the stage and OpenIBIS-R contradict each other.

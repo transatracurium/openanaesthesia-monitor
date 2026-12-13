@@ -36,6 +36,7 @@ class DisplayBuffer:
         self._latest = {}
         self._metrics = {}                  # latest EEG metrics (incl. OpenBSR) per derivation
         self._events = []
+        self._reference = {}                # recorded comparison series, e.g. VitalDB BIS/BIS
 
     # ---- writer side (acquisition thread) --------------------------------------
     def on_samples(self, name, x):
@@ -63,6 +64,11 @@ class DisplayBuffer:
             bsr = m[0].bsr if m is not None and np.isfinite(m[0].bsr) else r.bsr
             self._trend[name].append((r.t_data_end_s, r.depth, bsr, r.valid))
 
+    def set_reference(self, name, t, v):
+        """A recorded series to overlay for comparison (stream time in s, values)."""
+        with self._lock:
+            self._reference[name] = (np.asarray(t, float), np.asarray(v, float))
+
     def add_event(self, t, code):
         with self._lock:
             self._events.append((t, code))
@@ -81,6 +87,7 @@ class DisplayBuffer:
                 latest=dict(self._latest),
                 metrics=dict(self._metrics),
                 events=list(self._events),
+                reference=dict(self._reference),
             )
 
 

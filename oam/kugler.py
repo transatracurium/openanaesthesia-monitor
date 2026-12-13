@@ -87,8 +87,8 @@ B and C stages were almost never assigned. BIS is not a reference standard for s
 the rules are rebuilt and validated on expert-labelled frontal EEG, every result has
 valid=False unless the stager is created with experimental=True (research use only).
 13 Dec 2026, later: made the primary output and ENABLED BY DEFAULT (decision: A. Humphreys).
-valid is now False only while the 30 s window is filling, during an artefact or packet-loss
-hold (invalidate()), or if the stager is created with enabled=False.
+valid is now False only while the 30 s window is filling, until artefact or packet loss has
+left the 30 s window (invalidate()), or if the stager is created with enabled=False.
 """
 from __future__ import annotations
 
@@ -140,8 +140,10 @@ class KuglerStager:
         self._t = np.arange(EPOCH)
 
     def invalidate(self, seconds):
-        """Mark results invalid for `seconds` of data from now (artefact or packet loss)."""
-        self._invalid_until = max(self._invalid_until, self._total / FS + seconds)
+        """Mark results invalid after artefact or packet loss: for `seconds` of data from now, and
+        at least until the bad data has left the stage window (window_s)."""
+        hold = max(seconds, self.th["window_s"])
+        self._invalid_until = max(self._invalid_until, self._total / FS + hold)
 
     def set_bsr(self, bsr_pct):
         self._bsr = float(bsr_pct) if np.isfinite(bsr_pct) else 0.0

@@ -128,3 +128,29 @@ def test_client_catalogue_and_cache_offline(tmp_path, synthetic_case, monkeypatc
     assert cl.load_bis(1).caseid == 1
     with pytest.raises(FileNotFoundError):
         vc.VitalDBClient(tmp_path, offline=True).fetch_case(99)
+
+
+def test_vitaldb_source_plays_case_through_monitor(synthetic_case):
+    from oam.sources import VitalDBSource
+    from oam.pipeline import Monitor, Derivation
+    from oam.display import DisplayBuffer
+
+    class Stub:
+        def load_bis(self, caseid, numeric_tracks=()):
+            return vc.load_bis_file(synthetic_case, caseid=caseid)
+
+    src = VitalDBSource(1, start_s=500, duration_s=200, client=Stub())
+    assert src.fs == 128 and src.n_ch == 1 and src._x.shape[1] == 200 * FS
+    t, v = src.reference["BIS/BIS"]
+    assert t[0] == pytest.approx(0.0) and t[-1] <= 200          # re-based to the playback start
+    buf = DisplayBuffer(["EEG1"])
+    for name, (tt, vv) in src.reference.items():
+        buf.set_reference(name, tt, vv)
+    mon = Monitor(src, [Derivation("EEG1", 0)], on_result=buf.on_result,
+                  on_samples=buf.on_samples, on_metrics=buf.on_metrics)
+    mon.run(None)
+    kt = buf.snapshot()["kugler_trend"]["EEG1"]
+    in_gap = (kt[:, 0] > GAP[0] - 500) & (kt[:, 0] <= GAP[1] - 500 + 7)
+    assert in_gap.any() and not kt[in_gap, 2].any()               # missing EEG -> stage invalid
+    assert kt[kt[:, 0] > GAP[1] - 500 + 31, 2].all()             # valid again once the window refills
+    assert "BIS/BIS" in buf.snapshot()["reference"]

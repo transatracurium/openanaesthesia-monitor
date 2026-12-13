@@ -115,7 +115,7 @@ class Monitor:
                     self.stats["lost"] += lost
                     hold = 5.0 if lost <= 0.1 * self.fs else 65.0
                     for e in self.engines.values(): e.invalidate(hold + 1.0)
-                    for k in self.kugler.values(): k.invalidate(min(hold, 30.0) + 1.0)
+                    for k in self.kugler.values(): k.invalidate(hold + 1.0)
                     for m in self.metrics.values(): m.mark_gap(lost / self.fs + 1.0)
                     if self.store: self.store.add_quality(self.stream_time(), "packet_loss", str(lost))
                     log.warning("lost %d samples", lost)

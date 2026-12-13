@@ -187,7 +187,7 @@ def test_kugler_enabled_by_default_with_holds():
     assert not any(r.valid for r in kg.KuglerStager(enabled=False).push(sine(10, 30)))
     k = kg.KuglerStager()
     k.push(sine(10, 30)[:FS * 40])
-    k.invalidate(5.0)                                               # artefact hold
+    k.invalidate(5.0)                       # artefact: held until it has left the 30 s window
     out = k.push(sine(10, 30)[FS * 40:])
-    assert not any(r.valid for r in out if r.t_data_end_s <= 45.0)
-    assert all(r.valid for r in out if r.t_data_end_s > 45.0)
+    assert not any(r.valid for r in out if r.t_data_end_s <= 70.0)
+    assert all(r.valid for r in out if r.t_data_end_s > 70.0)
