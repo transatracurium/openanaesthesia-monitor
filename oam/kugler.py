@@ -10,51 +10,77 @@ is no published open algorithm, so OAM implements Kugler's stage descriptions di
 as transparent rules. The stage list follows US 6,011,990 Table 1 and the OAM
 specification section 9: A0 A1 A2 B0 B1 B2 C0 C1 C2 D0 D1 D2 E F.
 
-KUGLER'S STAGE DESCRIPTIONS (as given in US 6,011,990, Table 1 and text)
-  A0 alpha, standard variant (awake)        A1 alpha diffusion          A2 alpha low, sparse, slow, low theta
-  B0 low theta                              B1 occasional alpha         B2 low-medium theta, very flat
-  C0/C1/C2 high theta for ~30% / ~50% / continuously
-  D0/D1/D2 delta for up to 30% / 50% / 80% of the time
-  E  continuous (high-amplitude) delta      F  periodic slow groups / flat stretches (burst suppression)
+KUGLER'S STAGE DESCRIPTIONS - transcribed from Kugler's own comparative table ("Vergleichende
+Uebersicht ueber die EEG-Stadien des Schlafes", Abb. 42, chapter "Aenderung des Bewusstseins",
+p. 55; page supplied by A. Humphreys 13 Dec 2026; probably Kugler J, Elektroenzephalographie
+in Klinik und Praxis, Thieme - edition and year TO CONFIRM). Leading EEG feature / reaction:
+  A0 Wachheit       alpha occipital, normal variant          / visual blocking reaction (VBR)
+  A1 Subvigilanz    alpha diffusion (spread forwards)        / VBR reduced
+  A2                alpha low, sparse, slow; theta low       / VBR paradoxical
+  B0 Schlaefrigkeit theta low, alpha occasional              / VBR absent
+  B1                theta low to medium                      / low vertex waves
+  B2                theta medium-high, sigma (spindles) sparse / high vertex waves
+  C0/C1/C2 leichter Schlaf   theta high 30% / 50% of the time / high, slow, continuous   / K-complexes
+  D0/D1/D2 mittlerer Schlaf  delta up to 30% / 50% / 80% of the time / broad K-complexes, delta activation
+  E  tiefer Schlaf  delta continuous                         / none
+  F  Narkose, Koma  periodic slow groups / low-voltage stretches (burst suppression) / none
+  R&K equivalents in the same table (approximate; the W/1 boundary falls within A1-A2):
+  W ~ A0-A1; stage 1 ~ A2-B2; 2 = C; 3 = D; 4 = E.
+  Corrections against the earlier (patent-derived) list: slow alpha is A2, not A1; B1 is
+  low-medium theta, not "occasional alpha"; B2 is medium-high theta with spindles, NOT "very
+  flat". A1 (alpha diffusion) is a topographic finding that one frontal channel cannot see,
+  so OAM never assigns A1. The "reaction" column needs stimuli or wave morphology (vertex
+  waves, K-complexes) and is not used.
   Bands (Kugler convention): delta 0.5-3.5, theta 3.5-7.5, alpha 7.5-12.5, beta 12.5-30 Hz.
+  OAM also uses sigma 12-15 Hz (spindles) and 30-47 Hz (EMG/arousal).
 
-HOW OAM APPLIES THEM
-  1. Every 0.5 s, the last 2 s of EEG is labelled by its dominant activity using band-limited
-     power (periodogram, Hann, linear detrend) within 0.5-30 Hz:
-        flat   total rms < flat_rms_uv
-        delta  delta >= rel_delta of 0.5-30 Hz power AND delta rms >= delta_rms_uv
-        theta  theta >= rel_theta (and not delta); "high" if theta rms >= theta_high_rms_uv
-        alpha  alpha >= rel_alpha (and not delta/theta)
-        beta   beta  >= rel_beta  (activated, eyes-open or EMG-contaminated)
+HOW OAM APPLIES THEM (revision 2, 13 Dec 2026)
+  1. Every 0.5 s, the last 2 s of EEG is labelled (periodogram, Hann, linear detrend):
+        flat   0.5-30 Hz rms < flat_rms_uv
+        beta   30-47 Hz rms >= gamma_uv OR 15-30 Hz >= rel_beta of 0.5-30 Hz power
+               (15 Hz, not 12.5, so that sleep/anaesthetic spindles are not read as arousal).
+               OAM ADDITION, not Kugler: an arousal/EMG gate, applied BEFORE delta, so that
+               eye movements in the awake frontal EEG are not read as delta.
+        delta  delta >= rel_delta AND delta rms >= delta_rms_uv
+        theta  theta >= rel_theta; graded low / mid / high by theta rms
+               (theta_mid_uv, theta_high_uv) for Kugler's niedrig / mittelhoch / hoch
+        alpha  alpha >= rel_alpha
         mixed  none of these
-  2. Over the last 30 s, the fraction of each label is counted, and the stage is the first
-     rule that matches:
-        F   BSR >= f_bsr_pct (from the burst suppression engine)
+     A spindle flag is set when 12-15 Hz rms >= sigma_uv.
+  2. Over the last 30 s, the fraction of each label is counted; first matching rule wins:
+        F   BSR >= f_bsr_pct (OpenBSR)
         E   delta >= 0.8 ; D2 >= 0.5 ; D1 >= 0.3 ; D0 >= d0_min
         C2  high theta >= 0.8 ; C1 >= 0.5 ; C0 >= 0.3
-        A0  alpha + beta >= 0.5 and alpha peak >= 9 Hz (or beta-dominant)
-        A1  alpha + beta >= 0.5 and alpha peak < 9 Hz
+        A0  beta + alpha >= 0.5, unless alpha dominates with median alpha peak < 9 Hz -> A2
         A2  alpha >= 0.2 and some theta
-        B1  alpha >= 0.1
-        B2  flat >= 0.5
-        B0  theta >= 0.3
-        otherwise "?" (unclassified)
+        B2  mid+high theta >= 0.3 with any high theta or spindles >= 0.1
+        B1  mid+high theta >= 0.3, or low theta >= 0.3 without alpha
+        B0  low theta >= 0.3 with occasional alpha
+        otherwise "?" (unclassified; includes low-voltage EEG that is not burst suppression)
   The 30/50/80 % cut-offs are Kugler's. Every other threshold (THRESHOLDS) is a provisional
-  OAM choice, set without labelled data, for the Algorithm Governance Board.
+  OAM choice for the Algorithm Governance Board.
 
 KNOWN HAZARDS
   * Kugler's scheme comes from sleep and anaesthesia EEG read visually, largely posteriorly.
-    OAM records frontally. Propofol produces frontal alpha during general anaesthesia; the
-    rule order (delta before alpha) is meant to stop alpha-with-delta being read as awake,
-    but this is untested.
+    OAM records frontally; A0/A1 depend on occipital alpha and its topography.
+  * On frontal EEG delta carries most of the power in almost every state, awake included
+    (eye movements), and theta is never the dominant band. Kugler's visual "delta x% of the
+    time" therefore had to be operationalised with amplitude as well as relative power.
+  * Propofol and volatile agents produce frontal alpha during general anaesthesia.
   * Ketamine, nitrous oxide, dexmedetomidine, children and the elderly change these patterns.
-  * EMG and eye movement can mimic beta and delta respectively.
   Needs calibration and validation against expert-labelled EEG before any interpretation.
 
 FIRST SANITY CHECK FAILED (13 Dec 2026, 4 VitalDB cases, against the recorded BIS): awake
 frontal EEG (BIS 80-100) was mostly staged D (eye movements read as delta); volatile
 anaesthesia at BIS 40-60 was mostly staged A (frontal anaesthetic alpha read as awake);
-deep TIVA was mostly D0 or "?". The thresholds were NOT re-tuned on those cases. Until
+deep TIVA was mostly D0 or "?".
+REVISION 2 (same day), after Kugler's own table: B-stage definitions corrected, arousal gate
+and amplitude criteria added; thresholds chosen by inspecting band-amplitude distributions in
+16 VitalDB cases, then checked unchanged on 29 held-out cases (analysis/kugler_eval.py;
+docs/validation/kugler_revision2.md). On the held-out cases BIS 80-100 was staged A0 57-70%
+of the time and BIS 40-60 mostly D1-E; stage vs BIS Spearman -0.51 (per-case median;
+roughly -0.3 for revision 1 in an approximate re-run).
+B and C stages were almost never assigned. BIS is not a reference standard for stages. Until
 the rules are rebuilt and validated on expert-labelled frontal EEG, every result has
 valid=False unless the stager is created with experimental=True (research use only).
 """
@@ -69,11 +95,14 @@ FS = 128
 STRIDE = 64
 EPOCH = 2 * FS
 KUGLER_BANDS = {"delta": (0.5, 3.5), "theta": (3.5, 7.5), "alpha": (7.5, 12.5), "beta": (12.5, 30.0)}
+EXTRA_BANDS = {"sigma": (12.0, 15.0), "beta_hi": (15.0, 30.0), "gamma": (30.0, 47.0)}
+LABELS = ("flat", "beta", "delta", "theta_high", "theta_mid", "theta_low", "alpha", "mixed")
 STAGES = ("A0", "A1", "A2", "B0", "B1", "B2", "C0", "C1", "C2", "D0", "D1", "D2", "E", "F")
 
 THRESHOLDS = dict(
-    flat_rms_uv=5.0, rel_delta=0.6, delta_rms_uv=15.0, rel_theta=0.35, theta_high_rms_uv=8.0,
-    rel_alpha=0.35, rel_beta=0.4, window_s=30.0, f_bsr_pct=5.0, d0_min=0.1,
+    flat_rms_uv=2.0, gamma_uv=1.5, rel_beta=0.3, rel_delta=0.5, delta_rms_uv=6.0,
+    rel_theta=0.2, theta_mid_uv=3.0, theta_high_uv=5.0, rel_alpha=0.2, sigma_uv=3.0,
+    alpha_slow_hz=9.0, window_s=30.0, f_bsr_pct=5.0, d0_min=0.1,
 )
 
 
@@ -94,6 +123,7 @@ class KuglerStager:
         self.experimental = experimental
         self._labels = deque(maxlen=int(self.th["window_s"] * FS / STRIDE))
         self._apeak = deque(maxlen=self._labels.maxlen)
+        self._spindle = deque(maxlen=self._labels.maxlen)
         self._buf = np.zeros(0)
         self._total = 0
         self._next = EPOCH
@@ -106,37 +136,46 @@ class KuglerStager:
         self._bsr = float(bsr_pct) if np.isfinite(bsr_pct) else 0.0
 
     def label_epoch(self, x):
-        """Dominant-activity label of one 2 s epoch, and its alpha peak frequency."""
+        """Label of one 2 s epoch, its alpha peak frequency, and whether spindles are present."""
         th = self.th
         x = x - np.polyval(np.polyfit(self._t, x, 1), self._t)
         p = np.abs(np.fft.rfft(x * self._w)) ** 2
         p *= 2.0 / (FS * np.sum(self._w ** 2))
         df = self._f[1] - self._f[0]
-        bp = {b: np.sum(p[(self._f >= lo) & (self._f < hi)]) * df for b, (lo, hi) in KUGLER_BANDS.items()}
+
+        def bandp(lo, hi):
+            return np.sum(p[(self._f >= lo) & (self._f < hi)]) * df
+        bp = {b: bandp(*r) for b, r in KUGLER_BANDS.items()}
+        sigma_rms, gamma_rms = (np.sqrt(bandp(*EXTRA_BANDS[k])) for k in ("sigma", "gamma"))
         tot = sum(bp.values())
         am = (self._f >= 7.5) & (self._f < 12.5)
         apeak = float(self._f[am][np.argmax(p[am])])
+        spindle = bool(sigma_rms >= th["sigma_uv"])
         if np.sqrt(tot) < th["flat_rms_uv"]:
-            return "flat", apeak
+            return "flat", apeak, False
         rel = {b: v / tot for b, v in bp.items()}
+        if gamma_rms >= th["gamma_uv"] or bandp(*EXTRA_BANDS["beta_hi"]) / tot >= th["rel_beta"]:
+            return "beta", apeak, spindle
         if rel["delta"] >= th["rel_delta"] and np.sqrt(bp["delta"]) >= th["delta_rms_uv"]:
-            return "delta", apeak
+            return "delta", apeak, spindle
         if rel["theta"] >= th["rel_theta"]:
-            return ("theta_high" if np.sqrt(bp["theta"]) >= th["theta_high_rms_uv"] else "theta_low"), apeak
+            a = np.sqrt(bp["theta"])
+            lab = "theta_high" if a >= th["theta_high_uv"] else ("theta_mid" if a >= th["theta_mid_uv"] else "theta_low")
+            return lab, apeak, spindle
         if rel["alpha"] >= th["rel_alpha"]:
-            return "alpha", apeak
-        if rel["beta"] >= th["rel_beta"]:
-            return "beta", apeak
-        return "mixed", apeak
+            return "alpha", apeak, spindle
+        return "mixed", apeak, spindle
 
     def stage(self):
         th = self.th
         n = len(self._labels)
         c = Counter(self._labels)
-        fr = {k: c[k] / n for k in ("flat", "delta", "theta_high", "theta_low", "alpha", "beta", "mixed")}
+        fr = {k: c[k] / n for k in LABELS}
+        fr["spindle"] = sum(self._spindle) / n
         alpha_ep = [a for a, l in zip(self._apeak, self._labels) if l == "alpha"]
         apk = float(np.median(alpha_ep)) if alpha_ep else float("nan")
-        theta = fr["theta_high"] + fr["theta_low"]
+        theta = fr["theta_high"] + fr["theta_mid"] + fr["theta_low"]
+        mid_high = fr["theta_high"] + fr["theta_mid"]
         if self._bsr >= th["f_bsr_pct"]:
             s = "F"
         elif fr["delta"] >= 0.8:
@@ -154,15 +193,14 @@ class KuglerStager:
         elif fr["theta_high"] >= 0.3:
             s = "C0"
         elif fr["alpha"] + fr["beta"] >= 0.5:
-            s = "A1" if (fr["alpha"] >= fr["beta"] and np.isfinite(apk) and apk < 9.0) else "A0"
+            slow = fr["alpha"] > fr["beta"] and np.isfinite(apk) and apk < th["alpha_slow_hz"]
+            s = "A2" if slow else "A0"
         elif fr["alpha"] >= 0.2 and theta > 0:
             s = "A2"
-        elif fr["alpha"] >= 0.1:
-            s = "B1"
-        elif fr["flat"] >= 0.5:
-            s = "B2"
-        elif theta >= 0.3:
-            s = "B0"
+        elif mid_high >= 0.3:
+            s = "B2" if (fr["theta_high"] > 0 or fr["spindle"] >= 0.1) else "B1"
+        elif fr["theta_low"] >= 0.3:
+            s = "B0" if fr["alpha"] > 0 else "B1"
         else:
             s = "?"
         return s, fr, apk
@@ -179,9 +217,10 @@ class KuglerStager:
         while self._total >= self._next:
             back = self._total - self._next
             seg = self._buf[len(self._buf) - back - EPOCH:len(self._buf) - back]
-            lab, apk = self.label_epoch(seg)
+            lab, apk, spin = self.label_epoch(seg)
             self._labels.append(lab)
             self._apeak.append(apk)
+            self._spindle.append(spin)
             s, fr, apk_med = self.stage()
             full = len(self._labels) == self._labels.maxlen
             out.append(KuglerResult(self._next / FS, s, fr, apk_med, valid=full and self.experimental))

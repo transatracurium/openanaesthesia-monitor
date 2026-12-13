@@ -111,15 +111,30 @@ def stage_of(x, bsr=0.0):
 
 
 def test_kugler_textbook_patterns():
+    # stage definitions from Kugler's comparative table (Abb. 42); see oam/kugler.py
     rng = np.random.default_rng(4)
     noise = rng.normal(0, 1, T.size)
     assert stage_of(sine(10, 30) + noise).stage == "A0"           # 10 Hz alpha
-    assert stage_of(sine(8, 30) + noise).stage == "A1"            # slow alpha
+    assert stage_of(sine(8, 30) + noise).stage == "A2"            # slow alpha (A2, not A1)
     assert stage_of(sine(6, 20) + noise).stage == "C2"            # continuous high theta
-    assert stage_of(sine(6, 10) + noise).stage == "B0"            # low theta (rms 7 uV)
+    assert stage_of(sine(6, 6) + noise).stage == "B1"             # medium theta (rms 4 uV)
+    assert stage_of(sine(6, 6) + sine(13, 6) + noise).stage == "B2"   # medium theta + spindles
+    assert stage_of(sine(6, 3.5) + noise).stage == "B1"           # low theta alone
+    low_theta_occasional_alpha = sine(6, 3.5) + noise
+    burst = (T % 20) < 1
+    low_theta_occasional_alpha[burst] += sine(10, 12, T[burst])
+    assert stage_of(low_theta_occasional_alpha).stage == "B0"
     assert stage_of(sine(1.5, 60) + noise).stage == "E"           # continuous high delta
-    assert stage_of(0.5 * noise).stage == "B2"                    # very flat
+    assert stage_of(0.5 * noise).stage == "?"                     # low voltage, not burst suppression
     assert stage_of(sine(1.5, 60) + noise, bsr=20).stage == "F"   # burst suppression
+    assert "A1" not in {stage_of(sine(f, 30) + noise).stage for f in (8, 9, 10, 11, 12)}
+
+
+def test_kugler_eye_movements_with_emg_are_awake_not_delta():
+    # awake frontal EEG: large slow eye-movement waves plus EMG; the OAM arousal gate wins
+    rng = np.random.default_rng(8)
+    x = sine(1.0, 80) + rng.normal(0, 6, T.size)   # white noise ~3 uV rms in 30-47 Hz
+    assert stage_of(x).stage == "A0"
 
 
 def test_kugler_delta_fraction_sets_d_substage():
