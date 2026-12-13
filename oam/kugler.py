@@ -37,7 +37,15 @@ in Klinik und Praxis, Thieme - edition and year TO CONFIRM). Leading EEG feature
   Bands (Kugler convention): delta 0.5-3.5, theta 3.5-7.5, alpha 7.5-12.5, beta 12.5-30 Hz.
   OAM also uses sigma 12-15 Hz (spindles) and 30-47 Hz (EMG/arousal).
 
-HOW OAM APPLIES THEM (revision 2, 13 Dec 2026)
+REVISION 3 (13 Dec 2026; docs/validation/kugler_rev3_prereg.md) - after playback showed quiet,
+awake, pre-induction EEG staged D1-E: EMG gate 1.5 -> 1.2 uV; a delta epoch with alpha < 5 % and
+0.5-3.5 Hz kurtosis > 0.5 over 10 s is labelled "eye", not delta; if beta + eye >= 50 % of the
+window the stage is A0 before any delta rule. Pre-registered test on 60 fresh VitalDB cases:
+awake results staged D1-E fell from 30.2 % (rev 2) to 5.01 % - just over the 5 % criterion, so
+the test was FAILED as specified; maintenance results staged A0 4.1 %. Not cleared for display
+to clinicians as the primary output. Does not address awake patients under neuromuscular block.
+
+HOW OAM APPLIES THEM (revision 2, 13 Dec 2026; revision 3 changes listed above)
   1. Every 0.5 s, the last 2 s of EEG is labelled (periodogram, Hann, linear detrend):
         flat   0.5-30 Hz rms < flat_rms_uv
         beta   30-47 Hz rms >= gamma_uv OR 15-30 Hz >= rel_beta of 0.5-30 Hz power

@@ -84,3 +84,6 @@ study with patients.** Candidate fixes, to be pre-specified and tested on fresh 
 eye-movement detector (large, isolated 0.5–2 Hz transients with low 4–30 Hz content), use of
 both channels, requiring delta to be sustained and rhythmic rather than transient, and an
 explicit disagreement flag when the stage and OpenIBIS-R contradict each other.
+
+**Follow-up:** revision 3 (13 Dec 2026) addresses this; see `kugler_rev3_prereg.md` for the
+pre-registered test (awake staged D1–E 30.2% → 5.0% on 60 fresh cases; criterion ≤ 5% narrowly missed).

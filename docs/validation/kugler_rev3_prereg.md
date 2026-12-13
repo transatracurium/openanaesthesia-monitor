@@ -53,3 +53,28 @@ on another fresh sample.
 - Recorded BIS defines "awake" and "maintenance"; it is not a reference standard for stages.
 - Abrupt on/off delta bursts with no alpha can be read as "eye" (shown in a unit test).
 - Same centre, same sensor as development.
+
+---
+## Results (13 Dec 2026, after the commit above)
+60 cases drawn as specified; all downloaded. 47 analysed; 12 had no awake baseline and 1
+(case in the log) had no BIS/BIS track. 45 cases contributed awake results (4,889 results)
+and 47 contributed maintenance results. 95% intervals: cluster bootstrap over cases, 5,000 resamples.
+
+| Endpoint | Criterion | Revision 2 | **Revision 3** | Met? |
+|---|---|---|---|---|
+| P1a awake results staged D1–E, pooled | ≤ 5% | 30.2% (17.9–43.0) | **5.01% (1.7–8.8)** — 245 of 4,889 | **No (just over)** |
+| P1b cases with > 25% of awake results D1–E | ≤ 10% of cases | 17/45 (38%) | **2/45 (4.4%)** | Yes |
+| P2 median per-case fraction of awake results A0 | ≥ 0.80 | 0.74 | **1.00** | Yes |
+| P3 maintenance results staged A0, pooled | ≤ 10% | 1.6% (0.4–3.4) | **4.1% (2.2–6.4)** | Yes |
+
+**Revision 3 fails the pre-registered test** (P1a, by 0.01 percentage points; the interval runs
+to 8.8%). It is nonetheless a large improvement on revision 2 on every safety endpoint, at a
+small cost in maintenance results read as A0, so it replaces revision 2 in the code. It does
+**not** clear the stage for display to clinicians as the primary output.
+
+Cases where awake results were still staged D1–E more than 10% of the time (revision 2 in
+brackets): 1489 66% (100%), 1908 29% (96%), 6210 20% (77%), 1960 15% (60%), 306 12% (75%).
+
+**Next:** revision 4 may be developed on all 105 cases now seen (development + this test set);
+it must then be tested on a new fresh sample under a new pre-registration. These 60 cases are
+no longer a test set.
