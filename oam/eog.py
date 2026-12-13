@@ -30,11 +30,23 @@ KNOWN LIMITS (documented, not hidden):
   * Assumes a fixed, linear spread of the eye signal to each EEG electrode over tau_s.
   * Not ICA; no source separation. Cheap enough for real time on the monitor.
 
-USE BIPOLAR EOG (bipolar_eog): HEOG = LOC - ROC (side-to-side), VEOG = IO (up-down/blinks).
+USE BIPOLAR EOG (bipolar_eog): HEOG = LOC - ROC (side-to-side), VEOG = SO - IO (up-down/blinks;
+SO = a DEDICATED electrode just above the eyebrow, IO just below the eye, same side). SO must not
+be an EEG electrode such as Fp1: Fp1 carries the full frontal EEG, so Fp1 - IO is mostly cortex and
+the regression then removes cortical activity (synthetic test: 97 % of cortical delta lost).
 Feeding LOC, ROC and IO separately gives three regressors for two eye signals; the redundant
 combination then fits cortical slow waves that leak into the EOG electrodes (synthetic test:
 coefficients saturated and ocular artefact was not removed). HEOG also cancels most of the
 cortical signal that is common to both sides.
+
+SLEEP-DATA CHECKS (13 Dec 2026; docs/validation/eog_sleep_checks.md): on HMC sleep recordings
+(AASM EOG above one eye and below the other), regressing F4 on each EOG electrode separately
+removed 19 % of deep-sleep (N3) slow-wave power - cortical slow waves reach electrodes near
+the eye, and the 40 uV gate does not exclude them. Regressing on the DIFFERENCE between an
+above-eye and a below-eye electrode removed only ~3 % of N3 slow-wave power and most in REM
+(eye movements). A vertical eye movement drives above- and below-eye electrodes in opposite
+directions; cortical slow waves drive both the same way, so the difference keeps the eye
+signal and largely cancels the cortex. Hence VEOG must be bipolar.
 """
 from __future__ import annotations
 
@@ -87,6 +99,7 @@ class EogRegressor:
         return out
 
 
-def bipolar_eog(loc, roc, io):
-    """(2, n) array: HEOG = LOC - ROC, VEOG = IO (referenced to the board reference)."""
-    return np.vstack((np.asarray(loc, float) - np.asarray(roc, float), np.asarray(io, float)))
+def bipolar_eog(loc, roc, io, so):
+    """(2, n) array: HEOG = LOC - ROC, VEOG = SO - IO (dedicated electrodes above and below one eye)."""
+    return np.vstack((np.asarray(loc, float) - np.asarray(roc, float),
+                      np.asarray(so, float) - np.asarray(io, float)))

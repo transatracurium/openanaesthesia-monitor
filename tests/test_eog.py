@@ -49,7 +49,8 @@ def montage(c1, c2, h, v, seed, cortical_leak=0.15):
     loc = h + 0.3 * v + cortical_leak * c1 + n(2)
     roc = -h + 0.3 * v + cortical_leak * c2 + n(2)
     io = -0.8 * v + cortical_leak * 0.5 * (c1 + c2) + n(2)
-    return eeg, bipolar_eog(loc, roc, io)
+    so = 0.8 * v + cortical_leak * 0.5 * (c1 + c2) + n(2)    # dedicated supraorbital electrode
+    return eeg, bipolar_eog(loc, roc, io, so)
 
 
 def hp(x):
@@ -116,19 +117,19 @@ def test_chunk_size_invariance():
 
 
 def test_recovers_true_ocular_spread():
-    # Fp1 = ... + 0.20 h + 0.50 v ; HEOG = 2 h ; VEOG = -0.8 v  ->  b = (0.10, -0.625)
+    # Fp1 = c + 0.20 h + 0.50 v ; HEOG = 2 h ; VEOG = SO - IO = 1.6 v  ->  b = (0.10, 0.3125)
     h, v = eye_sources(16)
     eeg, eog = montage(cortex("awake", 17), cortex("awake", 18), h, v, 19)
     r = EogRegressor(FS, 2, 2)
     r.push(eeg, eog)
-    assert abs(r.b[0, 0] - 0.10) < 0.02 and abs(r.b[1, 0] + 0.625) < 0.05
+    assert abs(r.b[0, 0] - 0.10) < 0.02 and abs(r.b[1, 0] - 0.3125) < 0.03
 
 
 def test_monitor_cleans_derivations_when_eog_configured():
     from oam.pipeline import Monitor, Derivation
 
-    class Src:                      # Fp1, Fp2, LOC, ROC, IO at 250 Hz, with eye movements
-        fs, n_ch = FS, 5
+    class Src:                      # Fp1, Fp2, LOC, ROC, IO, SO at 250 Hz, with eye movements
+        fs, n_ch = FS, 6
 
         def __init__(self):
             h, v = eye_sources(20)
@@ -138,7 +139,7 @@ def test_monitor_cleans_derivations_when_eog_configured():
             self.c1 = c1
             self.x = np.vstack((c1 + 0.2 * h + 0.5 * v + n(1), c2 - 0.2 * h + 0.5 * v + n(1),
                                 h + 0.3 * v + 0.15 * c1 + n(2), -h + 0.3 * v + 0.15 * c2 + n(2),
-                                -0.8 * v + 0.075 * (c1 + c2) + n(2)))
+                                -0.8 * v + 0.075 * (c1 + c2) + n(2), 0.8 * v + 0.075 * (c1 + c2) + n(2)))
             self.i = 0
 
         def start(self):
@@ -157,7 +158,7 @@ def test_monitor_cleans_derivations_when_eog_configured():
             pass
 
     got = {}
-    for eog in (None, (2, 3, 4)):
+    for eog in (None, (2, 3, 4, 5)):
         src = Src()
         seen = []
         mon = Monitor(src, [Derivation("L", 0)], eog=eog, max_abs_uv=1e9,
@@ -168,3 +169,16 @@ def test_monitor_cleans_derivations_when_eog_configured():
         f, p = signal.welch(late, 128, nperseg=512)
         got[eog is not None] = np.sum(p[(f >= 0.5) & (f < 3.5)])
     assert got[True] < 0.1 * got[False]           # ocular delta largely gone after cleaning
+
+
+def test_fp1_as_supraorbital_would_remove_cortex():
+    # documents why SO must be a dedicated electrode: VEOG = Fp1 - IO is mostly cortical signal
+    zero = np.zeros(T.size)
+    c1, c2 = cortex("ga", 24), cortex("ga", 25)
+    eeg, _ = montage(c1, c2, zero, zero, 26)
+    rng = np.random.default_rng(27)
+    io = 0.075 * (c1 + c2) + rng.normal(0, 2, T.size)
+    loc, roc = 0.15 * c1 + rng.normal(0, 2, T.size), 0.15 * c2 + rng.normal(0, 2, T.size)
+    clean = EogRegressor(FS, 2, 2).push(eeg, bipolar_eog(loc, roc, io, so=eeg[0]))
+    late = T > 120
+    assert bandpower(clean[0][late], 0.5, 3.5) < 0.5 * bandpower(hp(c1)[late], 0.5, 3.5)

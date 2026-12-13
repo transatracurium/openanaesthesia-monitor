@@ -53,7 +53,8 @@ class Monitor:
         self.latest_bsr = {}
         self.emg = {d.name: EmgMeter(self.fs) for d in self.der}
         self.kugler = {d.name: KuglerStager(enabled=kugler_enabled) for d in self.der}
-        # optional ocular-artefact removal: eog = (loc, roc, io) board channel indices. Used only
+        # optional ocular-artefact removal: eog = (loc, roc, io, so) board channel indices; so is a
+        # dedicated supraorbital electrode (not Fp1 - see oam.eog). Used only
         # to clean the EEG (bipolar HEOG/VEOG regression, oam.eog); never evidence of state.
         self.eog = tuple(eog) if eog is not None else None
         self.eog_reg = ({d.name: EogRegressor(self.fs, 1, 2) for d in self.der} if self.eog else {})
