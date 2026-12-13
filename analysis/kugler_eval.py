@@ -45,11 +45,11 @@ def run_case(cl, cid, min_s=60, thresholds=None):
                 v = cmp._sample_hold(sr.t, sr.v, np.array([t_now]), 5)[0]
                 st.set_bsr(v if np.isfinite(v) else 0.0)
             for r in st.push(x[i:min(i + chunk, b)]):
-                if r.valid and int(r.t_data_end_s * 2) % 4 == 0:      # one result per 2 s
-                    rows.append((a / kg.FS + r.t_data_end_s, r.stage))
+                if int(r.t_data_end_s * 2) % 4 == 0 and r.t_data_end_s >= st.th["window_s"]:   # one per 2 s
+                    rows.append((a / kg.FS + r.t_data_end_s, r.stage, r.valid))
     if not rows:
         return None
-    d = pd.DataFrame(rows, columns=["t", "stage"])
+    d = pd.DataFrame(rows, columns=["t", "stage", "valid"])
     for name, col in (("BIS/BIS", "bis"), ("BIS/SQI", "sqi")):
         q = tr(name)
         d[col] = cmp._sample_hold(q.t, q.v, d.t.values, 5) if q is not None else np.nan
@@ -58,7 +58,7 @@ def run_case(cl, cid, min_s=60, thresholds=None):
 
 
 def summarise(d):
-    d = d[(d.sqi >= 50) & d.bis.notna()].copy()
+    d = d[(d.sqi >= 50) & d.bis.notna() & d.valid].copy()
     d["bis_band"] = pd.cut(d.bis, [0, 40, 60, 80, 101], labels=["<40", "40-60", "60-80", "80-100"])
     tab = pd.crosstab([d.agent, d.bis_band], d.stage, normalize="index").round(2)
     d["ord"] = d.stage.map(ORDER)

@@ -45,7 +45,14 @@ awake results staged D1-E fell from 30.2 % (rev 2) to 5.01 % - just over the 5 %
 the test was FAILED as specified; maintenance results staged A0 4.1 %. Not cleared for display
 to clinicians as the primary output. Does not address awake patients under neuromuscular block.
 
-HOW OAM APPLIES THEM (revision 2, 13 Dec 2026; revision 3 changes listed above)
+REVISION 4 (13 Dec 2026; docs/validation/kugler_rev4_eeg_only.md) - revision 3 REJECTED:
+EMG and ocular activity must never be evidence of conscious state (decision A. Humphreys).
+The stage now uses only 0.5-15 Hz; ocular-type and very large slow activity is removed as
+artefact (window INVALID if > 50 % artefact); delta counts as depth only with an anaesthetic-type
+frontal alpha peak. EMG-invariance is a unit test. On 105 development cases awake valid results
+were still staged D1-E 35 % of the time: FAILS. Not usable as a measure of conscious state.
+
+HOW OAM APPLIES THEM (revision 2, 13 Dec 2026; revisions 3 and 4 change this - see above)
   1. Every 0.5 s, the last 2 s of EEG is labelled (periodogram, Hann, linear detrend):
         flat   0.5-30 Hz rms < flat_rms_uv
         beta   30-47 Hz rms >= gamma_uv OR 15-30 Hz >= rel_beta of 0.5-30 Hz power
@@ -111,17 +118,21 @@ FS = 128
 STRIDE = 64
 EPOCH = 2 * FS
 KUGLER_BANDS = {"delta": (0.5, 3.5), "theta": (3.5, 7.5), "alpha": (7.5, 12.5), "beta": (12.5, 30.0)}
-EXTRA_BANDS = {"sigma": (12.0, 15.0), "beta_hi": (15.0, 30.0), "gamma": (30.0, 47.0)}
-LABELS = ("flat", "beta", "eye", "delta", "theta_high", "theta_mid", "theta_low", "alpha", "mixed")
-CONTEXT_S = 10.0                                   # context for the eye-movement test (revision 3)
+EXTRA_BANDS = {"sigma": (12.0, 15.0)}
+STATE_BAND = (0.5, 15.0)        # revision 4: the stage uses ONLY 0.5-15 Hz cortical EEG (no EMG band)
+LABELS = ("flat", "artefact", "delta", "theta_high", "theta_mid", "theta_low", "alpha", "mixed")
+CONTEXT_S = 10.0                                   # context for the ocular-artefact test
 _EYE_B, _EYE_A = _sig.butter(2, [0.5, 3.5], "bandpass", fs=FS)
 STAGES = ("A0", "A1", "A2", "B0", "B1", "B2", "C0", "C1", "C2", "D0", "D1", "D2", "E", "F")
 
 THRESHOLDS = dict(
-    flat_rms_uv=2.0, gamma_uv=1.2, rel_beta=0.3, rel_delta=0.5, delta_rms_uv=6.0,
+    flat_rms_uv=2.0, rel_delta=0.5, delta_rms_uv=6.0,
     rel_theta=0.2, theta_mid_uv=3.0, theta_high_uv=5.0, rel_alpha=0.2, sigma_uv=3.0,
     alpha_slow_hz=9.0, window_s=30.0, f_bsr_pct=5.0, d0_min=0.1,
-    eye_alpha_rel=0.05, eye_kurtosis=0.5, awake_first_frac=0.5,   # revision 3
+    # revision 4 - artefact handling (data removal only, never evidence of state)
+    art_kurtosis=0.5, art_alpha_rel=0.05, art_delta_rms_uv=50.0, max_artefact_frac=0.5,
+    # revision 4 - positive cortical evidence required before delta is read as depth
+    deep_alpha_prom_db=2.0,
 )
 
 
@@ -144,6 +155,7 @@ class KuglerStager:
         self._labels = deque(maxlen=int(self.th["window_s"] * FS / STRIDE))
         self._apeak = deque(maxlen=self._labels.maxlen)
         self._spindle = deque(maxlen=self._labels.maxlen)
+        self._prom = deque(maxlen=self._labels.maxlen)
         self._buf = np.zeros(0)
         self._total = 0
         self._next = EPOCH
@@ -162,62 +174,79 @@ class KuglerStager:
         self._bsr = float(bsr_pct) if np.isfinite(bsr_pct) else 0.0
 
     def label_epoch(self, x, ctx=None):
-        """Label of one 2 s epoch, its alpha peak frequency, and whether spindles are present.
-        ctx: the last CONTEXT_S seconds ending with this epoch, for the eye-movement test."""
+        """Label of one 2 s epoch, its alpha peak frequency, spindle flag and alpha prominence (dB).
+        Revision 4: uses only 0.5-15 Hz, so muscle activity (EMG) cannot act as evidence of state.
+        Ocular-type and very large slow activity is labelled "artefact" and removed - it is never
+        counted as awake or as deep. ctx: the last CONTEXT_S seconds ending with this epoch."""
         th = self.th
         x = x - np.polyval(np.polyfit(self._t, x, 1), self._t)
         p = np.abs(np.fft.rfft(x * self._w)) ** 2
         p *= 2.0 / (FS * np.sum(self._w ** 2))
-        df = self._f[1] - self._f[0]
+        f = self._f
+        df = f[1] - f[0]
 
         def bandp(lo, hi):
-            return np.sum(p[(self._f >= lo) & (self._f < hi)]) * df
-        bp = {b: bandp(*r) for b, r in KUGLER_BANDS.items()}
-        sigma_rms, gamma_rms = (np.sqrt(bandp(*EXTRA_BANDS[k])) for k in ("sigma", "gamma"))
-        tot = sum(bp.values())
-        am = (self._f >= 7.5) & (self._f < 12.5)
-        apeak = float(self._f[am][np.argmax(p[am])])
-        spindle = bool(sigma_rms >= th["sigma_uv"])
+            return np.sum(p[(f >= lo) & (f < hi)]) * df
+        bands = dict(KUGLER_BANDS, beta=(12.5, STATE_BAND[1]))
+        bp = {b: bandp(*r) for b, r in bands.items()}
+        tot = bandp(*STATE_BAND)
+        am = (f >= 7.5) & (f < 12.5)
+        apeak = float(f[am][np.argmax(p[am])])
+        spindle = bool(np.sqrt(bandp(*EXTRA_BANDS["sigma"])) >= th["sigma_uv"])
+        # alpha prominence: mean 8-13 Hz log power above a log-log line fitted to 4-7 and 13-15 Hz
+        fit = ((f >= 4) & (f < 7)) | ((f > 13) & (f <= STATE_BAND[1]))
+        co = np.polyfit(np.log10(f[fit]), np.log10(p[fit] + 1e-12), 1)
+        a8 = (f >= 8) & (f <= 13)
+        prom = float(10 * np.mean(np.log10(p[a8] + 1e-12) - np.polyval(co, np.log10(f[a8]))))
         if np.sqrt(tot) < th["flat_rms_uv"]:
-            return "flat", apeak, False
+            return "flat", apeak, False, prom
         rel = {b: v / tot for b, v in bp.items()}
-        if gamma_rms >= th["gamma_uv"] or bandp(*EXTRA_BANDS["beta_hi"]) / tot >= th["rel_beta"]:
-            return "beta", apeak, spindle
-        if rel["delta"] >= th["rel_delta"] and np.sqrt(bp["delta"]) >= th["delta_rms_uv"]:
-            if (ctx is not None and len(ctx) >= int(CONTEXT_S * FS) and rel["alpha"] < th["eye_alpha_rel"]
-                    and _stats.kurtosis(_sig.filtfilt(_EYE_B, _EYE_A, ctx)) > th["eye_kurtosis"]):
-                return "eye", apeak, spindle   # delta that is transient and peaky, with almost no alpha
-            return "delta", apeak, spindle
+        d_rms = np.sqrt(bp["delta"])
+        if d_rms > th["art_delta_rms_uv"]:
+            return "artefact", apeak, False, prom
+        if rel["delta"] >= th["rel_delta"] and d_rms >= th["delta_rms_uv"]:
+            if (ctx is not None and len(ctx) >= int(CONTEXT_S * FS) and rel["alpha"] < th["art_alpha_rel"]
+                    and _stats.kurtosis(_sig.filtfilt(_EYE_B, _EYE_A, ctx)) > th["art_kurtosis"]):
+                return "artefact", apeak, False, prom    # transient, peaky slow waves: ocular type
+            return "delta", apeak, spindle, prom
         if rel["theta"] >= th["rel_theta"]:
             a = np.sqrt(bp["theta"])
             lab = "theta_high" if a >= th["theta_high_uv"] else ("theta_mid" if a >= th["theta_mid_uv"] else "theta_low")
-            return lab, apeak, spindle
+            return lab, apeak, spindle, prom
         if rel["alpha"] >= th["rel_alpha"]:
-            return "alpha", apeak, spindle
-        return "mixed", apeak, spindle
+            return "alpha", apeak, spindle, prom
+        return "mixed", apeak, spindle, prom
 
     def stage(self):
+        """(stage, fractions, median alpha peak, enough_clean_data)."""
         th = self.th
         n = len(self._labels)
         c = Counter(self._labels)
-        fr = {k: c[k] / n for k in LABELS}
-        fr["spindle"] = sum(self._spindle) / n
+        art = c["artefact"] / n
+        clean = n - c["artefact"]
+        fr = {k: (c[k] / clean if clean else 0.0) for k in LABELS if k != "artefact"}
+        fr["artefact"] = art
+        fr["spindle"] = (sum(sp for sp, l in zip(self._spindle, self._labels) if l != "artefact") / clean) if clean else 0.0
+        proms = [pr for pr, l in zip(self._prom, self._labels) if l not in ("artefact", "flat")]
+        fr["alpha_prom_db"] = float(np.median(proms)) if proms else float("nan")
         alpha_ep = [a for a, l in zip(self._apeak, self._labels) if l == "alpha"]
         apk = float(np.median(alpha_ep)) if alpha_ep else float("nan")
+        if self._bsr >= th["f_bsr_pct"]:
+            return "F", fr, apk, True
+        if art > th["max_artefact_frac"]:
+            return "?", fr, apk, False             # too little clean EEG: no stage, shown INVALID
         theta = fr["theta_high"] + fr["theta_mid"] + fr["theta_low"]
         mid_high = fr["theta_high"] + fr["theta_mid"]
-        awake = fr["beta"] + fr["eye"]
-        if self._bsr >= th["f_bsr_pct"]:
-            s = "F"
-        elif awake >= th["awake_first_frac"]:
-            s = "A0"                           # revision 3: awake pattern outranks delta
-        elif fr["delta"] >= 0.8:
+        # positive evidence: delta counts as depth only with an anaesthetic-type alpha peak
+        signature = np.isfinite(fr["alpha_prom_db"]) and fr["alpha_prom_db"] >= th["deep_alpha_prom_db"]
+        delta = fr["delta"] if signature else 0.0
+        if delta >= 0.8:
             s = "E"
-        elif fr["delta"] >= 0.5:
+        elif delta >= 0.5:
             s = "D2"
-        elif fr["delta"] >= 0.3:
+        elif delta >= 0.3:
             s = "D1"
-        elif fr["delta"] >= th["d0_min"]:
+        elif delta >= th["d0_min"]:
             s = "D0"
         elif fr["theta_high"] >= 0.8:
             s = "C2"
@@ -225,9 +254,8 @@ class KuglerStager:
             s = "C1"
         elif fr["theta_high"] >= 0.3:
             s = "C0"
-        elif fr["alpha"] + awake >= 0.5:
-            slow = fr["alpha"] > awake and np.isfinite(apk) and apk < th["alpha_slow_hz"]
-            s = "A2" if slow else "A0"
+        elif fr["alpha"] >= 0.5:
+            s = "A2" if (np.isfinite(apk) and apk < th["alpha_slow_hz"]) else "A0"
         elif fr["alpha"] >= 0.2 and theta > 0:
             s = "A2"
         elif mid_high >= 0.3:
@@ -236,7 +264,7 @@ class KuglerStager:
             s = "B0" if fr["alpha"] > 0 else "B1"
         else:
             s = "?"
-        return s, fr, apk
+        return s, fr, apk, True
 
     def push(self, samples):
         """Returns a list of KuglerResult, one per 0.5 s once 2 s of data have arrived.
@@ -254,14 +282,15 @@ class KuglerStager:
             end = len(self._buf) - back
             seg = self._buf[end - EPOCH:end]
             ctx = self._buf[max(0, end - int(CONTEXT_S * FS)):end]
-            lab, apk, spin = self.label_epoch(seg, ctx)
+            lab, apk, spin, prom = self.label_epoch(seg, ctx)
             self._labels.append(lab)
             self._apeak.append(apk)
             self._spindle.append(spin)
-            s, fr, apk_med = self.stage()
+            self._prom.append(prom)
+            s, fr, apk_med, enough = self.stage()
             full = len(self._labels) == self._labels.maxlen
             t_end = self._next / FS
-            ok = full and self.enabled and t_end > self._invalid_until
+            ok = full and enough and self.enabled and t_end > self._invalid_until
             out.append(KuglerResult(t_end, s, fr, apk_med, valid=ok))
             self._next += STRIDE
         return out

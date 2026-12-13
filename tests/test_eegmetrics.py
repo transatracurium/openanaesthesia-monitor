@@ -124,53 +124,71 @@ def test_kugler_textbook_patterns():
     burst = (T % 20) < 1
     low_theta_occasional_alpha[burst] += sine(10, 12, T[burst])
     assert stage_of(low_theta_occasional_alpha).stage == "B0"
-    assert stage_of(sine(1.5, 60) + noise).stage == "E"           # continuous high delta
-    assert stage_of(0.5 * noise).stage == "?"                     # low voltage, not burst suppression
+    assert stage_of(sine(1.5, 60) + sine(10, 12) + noise).stage == "E"   # continuous delta + anaesthetic alpha
     assert stage_of(sine(1.5, 60) + noise, bsr=20).stage == "F"   # burst suppression
     assert "A1" not in {stage_of(sine(f, 30) + noise).stage for f in (8, 9, 10, 11, 12)}
+    low = kg.KuglerStager().push(0.5 * noise)[-1]                  # low voltage, not burst suppression
+    assert low.stage == "?"
 
 
-def test_kugler_eye_movements_with_emg_are_awake_not_delta():
-    # awake frontal EEG: large slow eye-movement waves plus EMG; the OAM arousal gate wins
-    rng = np.random.default_rng(8)
-    x = sine(1.0, 80) + rng.normal(0, 6, T.size)   # white noise ~3 uV rms in 30-47 Hz
-    assert stage_of(x).stage == "A0"
+def test_kugler_delta_without_cortical_anaesthetic_signature_is_not_deep():
+    # revision 4: slow waves alone are not taken as depth; an anaesthetic-type alpha peak is needed
+    x = sine(1.5, 60) + np.random.default_rng(4).normal(0, 1, T.size)
+    assert stage_of(x).stage not in ("D0", "D1", "D2", "E")
+
+
+def _emg(n, rms_uv, seed):
+    """Synthetic surface EMG: broadband noise above 20 Hz (to the 64 Hz Nyquist)."""
+    from scipy import signal
+    b, a = signal.butter(4, 20, "highpass", fs=FS)
+    e = signal.lfilter(b, a, np.random.default_rng(seed).normal(0, 1, n))
+    return e * rms_uv / np.std(e)
+
+
+def test_kugler_stage_is_invariant_to_emg():
+    # revision 4 principle: muscle activity is never evidence of conscious state. Adding EMG at
+    # awake levels (or more) to any pattern must not change the stage.
+    rng = np.random.default_rng(11)
+    noise = rng.normal(0, 1, T.size)
+    patterns = {
+        "anaesthetic": sine(1.0, 50) + sine(10, 12) + noise,
+        "alpha": sine(10, 30) + noise,
+        "theta": sine(6, 20) + noise,
+        "quiet awake, paralysed": rng.normal(0, 3, T.size),
+    }
+    for name, x in patterns.items():
+        base = [r.stage for r in kg.KuglerStager().push(x)]
+        for rms in (2.0, 5.0, 10.0):
+            with_emg = [r.stage for r in kg.KuglerStager().push(x + _emg(T.size, rms, 3))]
+            same = np.mean([a == b for a, b in zip(base, with_emg)])
+            assert same >= 0.95, (name, rms, same)
+
+
+def test_kugler_ocular_artefact_is_removed_not_read_as_depth():
+    # isolated eye-movement deflections on a quiet background: removed as artefact; never deep
+    rng = np.random.default_rng(9)
+    x = rng.normal(0, 1.5, T.size)
+    for t0 in np.arange(1.0, T[-1] - 1, 3.7):
+        k = (T >= t0) & (T < t0 + 0.6)
+        x[k] += 120 * np.sin(np.pi * (T[k] - t0) / 0.6)
+    out = kg.KuglerStager().push(x)
+    assert out[-1].fractions["artefact"] > 0.5 and not out[-1].valid     # too little clean EEG
+    assert not any(r.valid and r.stage in ("D0", "D1", "D2", "E") for r in out)
 
 
 def test_kugler_delta_fraction_sets_d_substage():
     rng = np.random.default_rng(5)
-    # delta and high theta waxing and waning in turn (10 s cycle): delta in 30-50% of epochs -> D1
+    # delta and high theta waxing and waning in turn (10 s cycle), with anaesthetic alpha
     env = 0.5 + 0.5 * np.cos(2 * np.pi * T / 10)
-    x = 20 * env * np.sin(2 * np.pi * 1.5 * T) + 20 * (1 - env) * np.sin(2 * np.pi * 6 * T) + rng.normal(0, 1, T.size)
+    x = (20 * env * np.sin(2 * np.pi * 1.5 * T) + 20 * (1 - env) * np.sin(2 * np.pi * 6 * T)
+         + sine(10, 15) + rng.normal(0, 1, T.size))
     r = stage_of(x)
     assert r.stage in ("D1", "D2") and 0.3 <= r.fractions["delta"] < 0.6
 
 
-def test_kugler_quiet_awake_eye_movements_are_a0_not_delta():
-    # revision 3: a still, awake patient - little EMG, almost no alpha, large isolated slow
-    # transients (eye movements) every few seconds. Revision 2 staged this D/E.
-    rng = np.random.default_rng(9)
-    x = rng.normal(0, 1.5, T.size)                     # quiet background: 30-47 Hz rms ~0.8 uV, below the gate
-    for t0 in np.arange(1.0, T[-1] - 1, 3.7):
-        k = (T >= t0) & (T < t0 + 0.6)
-        x[k] += 120 * np.sin(np.pi * (T[k] - t0) / 0.6)   # 0.6 s eye-movement deflection
-    r = stage_of(x)
-    assert r.stage == "A0" and r.fractions["eye"] >= 0.5
-
-
-def test_kugler_intermittent_delta_bursts_without_alpha_read_as_awake_pattern():
-    # known limitation of revision 3, kept visible: abrupt on/off delta with no alpha looks
-    # like eye movements and is not counted as delta
-    rng = np.random.default_rng(5)
-    x = sine(6, 20, T) + rng.normal(0, 1, T.size)
-    cyc = (T % 10) < 4
-    x[cyc] = sine(1.5, 60, T[cyc])
-    assert stage_of(x).fractions["eye"] > 0.3
-
-
 def test_kugler_alpha_with_delta_is_not_awake():
     # propofol-like: frontal alpha riding on high-amplitude slow waves
-    x = sine(10, 15) + sine(1.0, 80) + np.random.default_rng(6).normal(0, 1, T.size)
+    x = sine(10, 15) + sine(1.0, 60) + np.random.default_rng(6).normal(0, 1, T.size)
     assert stage_of(x).stage in ("D2", "E")
 
 
