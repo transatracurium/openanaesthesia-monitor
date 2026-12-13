@@ -29,6 +29,7 @@ class DisplayBuffer:
         self._dsa_t = {n: 0.0 for n in self.names}                   # stream time of newest column
         self._trend = {n: deque(maxlen=int(trend_minutes * 60 * 2)) for n in self.names}
         self._latest = {}
+        self._metrics = {}                  # latest EEG metrics (incl. OpenBSR) per derivation
         self._events = []
 
     # ---- writer side (acquisition thread) --------------------------------------
@@ -42,10 +43,18 @@ class DisplayBuffer:
                 m[:, -1] = row
                 self._dsa_t[name] = t
 
+    def on_metrics(self, name, m, k=None):
+        with self._lock:
+            self._metrics[name] = (m, k)
+
     def on_result(self, name, r):
+        # The trend's BSR is OpenBSR (Connor 2025) when available; OpenIBIS-R's internal,
+        # simplified BSR is used only until OpenBSR has produced a value.
         with self._lock:
             self._latest[name] = r
-            self._trend[name].append((r.t_data_end_s, r.depth, r.bsr, r.valid))
+            m = self._metrics.get(name)
+            bsr = m[0].bsr if m is not None and np.isfinite(m[0].bsr) else r.bsr
+            self._trend[name].append((r.t_data_end_s, r.depth, bsr, r.valid))
 
     def add_event(self, t, code):
         with self._lock:
@@ -62,6 +71,7 @@ class DisplayBuffer:
                 dsa_t={n: self._dsa_t[n] for n in self.names},
                 trend={n: np.array(self._trend[n], float).reshape(-1, 4) for n in self.names},
                 latest=dict(self._latest),
+                metrics=dict(self._metrics),
                 events=list(self._events),
             )
 

@@ -31,7 +31,13 @@ def render(snap, path, title="OpenAnaesthesia Monitor - RESEARCH USE ONLY"):
         else:
             txt = f"{n}   OpenIBIS-R {r.depth:5.1f}" if r.valid else f"{n}   OpenIBIS-R --  (INVALID)"
             ax.text(0, 0.62, txt, fontsize=16, fontweight="bold", color="black" if r.valid else "grey")
-            ax.text(0, 0.1, f"BSR {r.bsr:.0f}%   sed {r.c_sedation_db:.1f} dB  gen {r.c_general_db:.1f} dB  "
+            mk = snap.get("metrics", {}).get(n)
+            mm = mk[0] if mk else None
+            bsr = mm.bsr if mm is not None and mm.bsr == mm.bsr else float("nan")
+            sef = mm.sef95 if mm is not None else float("nan")
+            sqi = mm.sqi if mm is not None else float("nan")
+            ax.text(0, 0.35, f"BSR (OpenBSR) {bsr:.0f}%   SEF95 {sef:.1f} Hz   OAM SQI {sqi:.0f}", fontsize=9)
+            ax.text(0, 0.1, f"index BSR {r.bsr:.0f}%   sed {r.c_sedation_db:.1f} dB  gen {r.c_general_db:.1f} dB  "
                             f"low/mid {r.c_lowmid_db:.1f} dB   w_gen {r.general_weight:.2f}  w_bsr {r.bsr_weight:.2f}"
                             f"{'   K-complex' if r.sawtooth else ''}", fontsize=8)
         ax = fig.add_subplot(gs[1, j])
@@ -66,7 +72,8 @@ def main(argv=None):
     src = SyntheticSource([("awake", 150), ("sedated", 150), ("ga", 300)])
     names = ["L", "R"]
     buf = DisplayBuffer(names)
-    mon = Monitor(src, [Derivation("L", 0), Derivation("R", 1)], on_result=buf.on_result, on_samples=buf.on_samples)
+    mon = Monitor(src, [Derivation("L", 0), Derivation("R", 1)], on_result=buf.on_result, on_samples=buf.on_samples,
+                  on_metrics=buf.on_metrics)
     mon.run(600)
     render(buf.snapshot(), a.out)
     print("wrote", a.out)

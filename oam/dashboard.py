@@ -45,7 +45,8 @@ def build_monitor(args, buf):
     names = [f"ch{i + 1}" for i in range(src.n_ch)]
     rec, _ = make_recorder(out, names, src.fs, prefer_edf=not args.no_edf)
     mon = Monitor(src, ders, SQLiteStore(out / "oam.db"), rec, names,
-                  on_result=buf.on_result, on_samples=buf.on_samples)
+                  on_result=buf.on_result, on_samples=buf.on_samples,
+                  on_metrics=buf.on_metrics)
     return mon, [d.name for d in ders]
 
 
@@ -145,15 +146,19 @@ def main(argv=None):
             p = parts[n]
             r = s["latest"].get(n)
             if r is not None:
+                mk = s.get("metrics", {}).get(n)
+                mm = mk[0] if mk else None
+                bsr_txt = f"BSR {mm.bsr:.0f}%" if mm is not None and mm.bsr == mm.bsr else "BSR --"
+                extra = (f"   SEF95 {mm.sef95:4.1f} Hz   SQI {mm.sqi:3.0f}" if mm is not None else "")
                 if r.valid:
-                    p["tile"].setText(f"{n}   OpenIBIS-R {r.depth:5.1f}   BSR {r.bsr:.0f}%")
+                    p["tile"].setText(f"{n}   OpenIBIS-R {r.depth:5.1f}   {bsr_txt}{extra}")
                     p["tile"].setStyleSheet("font-size:28px;font-weight:bold;color:black;")
                 else:
                     p["tile"].setText(f"{n}   OpenIBIS-R --   INVALID")
                     p["tile"].setStyleSheet("font-size:28px;font-weight:bold;color:grey;")
                 p["detail"].setText(
                     f"sedation {r.c_sedation_db:.1f} dB | general {r.c_general_db:.1f} dB | low/mid {r.c_lowmid_db:.1f} dB | "
-                    f"weights gen {r.general_weight:.2f} bsr {r.bsr_weight:.2f} | window {r.n_window_epochs} epochs"
+                    f"weights gen {r.general_weight:.2f} bsr {r.bsr_weight:.2f} (index's own BSR {r.bsr:.0f}%) | window {r.n_window_epochs} epochs"
                     f"{' | K-complex detected' if r.sawtooth else ''}{'' if r.psd_available else ' | no spectrum (burst suppression)'}")
             m = s["dsa"][n]
             span_min = m.shape[1] / 60.0

@@ -107,7 +107,7 @@ def _trimmean_50(x):
     if n == 0:
         return np.nan
     k = int(np.floor(n * 0.25 + 0.5))           # MATLAB trimmean 'round': nearest, halves up (checked vs Octave run of Connor's code, 12 Dec 2026)
-    return float(x[k:n - k].mean())
+    return float(x[k:n - k].mean()) if n - 2 * k > 0 else np.nan     # n = 2 trims everything: NaN, as MATLAB
 
 
 def mix(c1, c2, c3, bsr):

@@ -12,6 +12,7 @@ OUTPUTS, every 0.5 s (one row per OpenIBIS-R stride), from 128 Hz EEG in uV:
     isoelectric or near-flat epoch gives NaN instead of a spurious value.
   * Alpha/delta ratio (alpha power / delta power, linear, and in dB).
   * OAM SQI, 0-100 (below).
+  * BSR from OpenBSR (oam.openbsr), filled in by the pipeline (latest value at each step).
   Plus EmgMeter: EMG power, 70-110 Hz, from the board-rate signal (needs fs >= 250 Hz),
   the band the BIS monitor documents for its EMG bar.
 
@@ -123,12 +124,14 @@ class MetricsResult:
     impedance_kohm: float = float("nan")
     impedance_known: bool = False
     emg_db: float = float("nan")
+    bsr: float = float("nan")              # OpenBSR (Connor 2025), latest value, %
+    bsr_suppressed: float = float("nan")   # 1 if OpenBSR's latest 0.5 s epoch was suppressed
 
     def row(self):
         r = dict(epoch=self.epoch, t_data_end_s=self.t_data_end_s, valid=float(self.valid),
                  sef90=self.sef90, sef95=self.sef95, total_db=self.total_db, adr=self.adr,
                  adr_db=self.adr_db, sqi=self.sqi, impedance_kohm=self.impedance_kohm,
-                 emg_db=self.emg_db)
+                 emg_db=self.emg_db, bsr=self.bsr, bsr_suppressed=self.bsr_suppressed)
         for b in BANDS:
             r[f"{b}_db"] = self.abs_db.get(b, float("nan"))
             r[f"{b}_pct"] = self.rel_pct.get(b, float("nan"))

@@ -2,7 +2,8 @@
 # Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Acquisition -> montage -> 128 Hz -> OpenIBIS + EEG metrics -> storage. One set of engines per derivation.
 
-Per derivation: OpenIBIS-R (depth, BSR), EegMetrics (band powers, SEF90/95, alpha/delta ratio,
+Per derivation: OpenIBIS-R (depth; uses its own simplified BSR internally, as Connor's
+published code does), OpenBSR (the reported BSR; Connor 2025), EegMetrics (band powers, SEF90/95, alpha/delta ratio,
 OAM SQI), EmgMeter (70-110 Hz, from the board-rate signal when fs >= 250 Hz) and the OAM
 Kugler-type stager (experimental: its results are flagged invalid; see oam.kugler).
 
@@ -21,6 +22,7 @@ from .gaps import fill_gaps, detect_step
 from .openibis import OpenIBIS, FS as FS_ALG
 from .eegmetrics import EegMetrics, EmgMeter
 from .kugler import KuglerStager
+from .openbsr import OpenBSR
 from .resample import StreamResampler
 
 log = logging.getLogger("oam")
@@ -44,6 +46,8 @@ class Monitor:
         self.engines = {d.name: OpenIBIS() for d in self.der}
         self.rs = {d.name: StreamResampler(self.fs, FS_ALG) for d in self.der}
         self.metrics = {d.name: EegMetrics() for d in self.der}
+        self.openbsr = {d.name: OpenBSR() for d in self.der}
+        self.latest_bsr = {}
         self.emg = {d.name: EmgMeter(self.fs) for d in self.der}
         self.kugler = {d.name: KuglerStager(experimental=kugler_experimental) for d in self.der}
         self.on_metrics = on_metrics          # optional: on_metrics(name, MetricsResult, KuglerResult|None)
@@ -129,11 +133,16 @@ class Monitor:
                 if self.store: self.store.add_epoch(d.name, r)
                 if self.on_result: self.on_result(d.name, r)
                 results.append((d.name, r))
-                self.kugler[d.name].set_bsr(r.bsr)
+            for b in self.openbsr[d.name].push(y):
+                self.latest_bsr[d.name] = b
+                self.kugler[d.name].set_bsr(b.bsr)
             ks = self.kugler[d.name].push(y)
             kmap = {round(k.t_data_end_s, 3): k for k in ks}
             for m in self.metrics[d.name].push(y):
                 k = kmap.get(round(m.t_data_end_s, 3), self.latest_kugler.get(d.name))
+                b = self.latest_bsr.get(d.name)
+                if b is not None:
+                    m.bsr, m.bsr_suppressed = b.bsr, float(b.suppressed)
                 self.latest_metrics[d.name] = m
                 if k is not None:
                     self.latest_kugler[d.name] = k
