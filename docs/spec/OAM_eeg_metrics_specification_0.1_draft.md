@@ -12,7 +12,7 @@
 | OAM SQI, 0–100 | 100 × fraction of clean 0.5 s steps in the last 60 s × impedance factor. A step is not clean if, in its last 1 s: clipping (≥ 500 µV), flat line (peak-to-peak < 0.5 µV), a sample-to-sample step > 100 µV, mains (±1 Hz of 50/60 Hz) exceeding 0.5–47 Hz power, EMG above threshold, or packet loss. Impedance factor: 1 at ≤ 10 kΩ, 0.5 at 50 kΩ, 0 above 200 kΩ; 1 if never measured (reported as `impedance_known`). **An OAM definition, not comparable with the BIS SQI.** | Tested on synthetic |
 | EMG | 70–110 Hz power, dB re 1 µV², 1 s Hann periodogram on the board-rate signal; only when fs ≥ 250 Hz (Cyton yes; VitalDB's 128 Hz EEG no). SQI EMG flag at 15 dB (provisional). | Tested on synthetic |
 | Kugler-type stage | Rule-based, A0–F; see below. **`valid` is always False unless the stager is created with `experimental=True`.** | **Failed first sanity check** |
-| BSR | Currently OpenIBIS-R's simplified ±5 µV rule. To be replaced by Connor's OpenBSR (Anesth Analg 2025;140:220–3), which he reports is almost exactly concordant with the BIS monitor (Lin's r_c 0.998), and which he recommends. **Waiting for the paper's Table 1 (code) to transcribe and cross-check in Octave.** | Pending |
+| BSR (reported) | **OpenBSR** (Connor, Anesth Analg 2025;140:220–3; `oam/openbsr.py`), recommended by Connor over openibis's simplified ±5 µV rule. Adaptive threshold: mean of 1–30 Hz and 31–47 Hz power (dB) against a threshold scaled by the 95th percentile of 1–20 Hz power over 20 min; % suppressed over 63 s. Connor reports Lin's r_c 0.998 against the A-2000. OpenIBIS-R keeps its own simplified BSR internally, as in the published openibis, so the index is unchanged. | Port equals Connor's code in Octave exactly; see below |
 
 **Impedance.** The OpenBCI Cyton measures impedance by injecting a lead-off current, which disturbs the EEG, so it is a separate check rather than continuous. `EegMetrics.set_impedance(kΩ)` takes the latest worst-electrode value; the Cyton check itself is not yet implemented.
 
@@ -27,8 +27,12 @@ Not tuned on these cases.
 - **SEF95 vs the recorded BIS SEF: poor agreement.** r 0.16–0.23, OAM lower by 1.6–6.9 Hz, worst under TIVA. In one volatile case, widening the range to 0.5–47 Hz raised r to 0.72–0.76, but not in a TIVA case (r 0.08–0.16, bias −4.6 to −6.5 Hz). The BIS monitor's SEF definition (range, smoothing, artefact handling) is unpublished; Connor's disassembly may answer it.
 - **OAM SQI vs BIS SQI:** r 0.11–0.48, median OAM SQI 100. Different definitions are expected to differ; it suggests the OAM flags rarely trigger on VitalDB data, where the BIS SQI reacts to things OAM doesn't detect.
 
+## OpenBSR checks (13 Dec 2026)
+- **Against Connor's code:** `reference/connor2022/openBSR.m` (code lines transcribed verbatim from Table 1 of the author manuscript, PMC11649468) run in GNU Octave gives the same BSR and suppression map as `oam/openbsr.py` with **zero difference** on synthetic burst suppression and on six VitalDB cases (152,000 epochs). Octave-gated test in `tests/test_octave_reference.py`. The transcription still needs a person to proof-read it against the Table.
+- **Against the BIS monitor's recorded SR in VitalDB** (`analysis/openbsr_crosscheck.py`; six cases chosen for having the most burst suppression; SQI ≥ 50; first 120 s of each segment excluded): Lin's concordance OpenBSR vs recorded SR 0.45–0.94 (median about 0.81), against 0.06–0.65 for openibis's simplified BSR. OpenBSR read slightly higher on average (mean 2.5–5.1% vs 1.2–4.2%). 63–76% of OpenBSR values were within 1% of the recorded SR. Much better than the simplified rule, but well short of Connor's 0.998 against the A-2000: VitalDB records a later BIS model, from noisier intraoperative EEG.
+
 ## Next
-1. Transcribe OpenBSR, cross-check in Octave, replace the simplified BSR (and feed it to the Kugler stager and OpenIBIS-R's BSR input, keeping the original as a reference).
+1. ~~Transcribe OpenBSR and cross-check in Octave.~~ Done. A person to proof-read `openBSR.m` against the paper's Table 1.
 2. Ask Connor what the A-2000's SEF routine computes (range, window, smoothing).
 3. Kugler: obtain expert-labelled frontal EEG (or Narcotrend-recorded cases) before rebuilding; consider whether the stage is worth keeping.
 4. Implement the Cyton impedance check.

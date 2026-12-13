@@ -47,6 +47,9 @@ Change with `--derivation NAME:POS[:NEG]` (e.g. `L:0:2` for Fp1-F7).
 * **Untested here:** `BrainFlowSource` (BrainFlow not installable in the sandbox), `EdfRecorder` (pyEDFlib likewise;
   its round-trip test auto-runs when installed). Cyton+Daisy runs at 125 Hz and its packet counter may not step by 1 -
   gap filling then disables itself with a warning.
+* **OpenBSR (13 Dec 2026):** `oam/openbsr.py` equals Connor's `openBSR.m` (reference/connor2022/, run in Octave)
+  exactly on synthetic data and six VitalDB cases. It is the BSR the monitor reports; OpenIBIS-R still uses its own
+  simplified BSR internally, as the published openibis does.
 * **Permission:** Connor (email, 12 Dec 2026): openibis has no code licence; as published literature it may be used,
   modified and translated for academic purposes with appropriate citation.
 * **Behaviour worth knowing:** MATLAB `min/max` ignore NaN, so when every epoch in the 30 s window is burst-suppressed
