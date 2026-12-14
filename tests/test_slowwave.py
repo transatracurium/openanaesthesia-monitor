@@ -294,3 +294,54 @@ def test_light_stage_routes():
     assert sw.light_stage(0.0, 0.0) == "A-B1"
     assert sw.light_stage(0.10, 0.0) == "B2-C" and sw.light_stage(0.0, 0.30) == "B2-C"
     assert sw.light_stage(0.0, 0.0, beta_db=3.0) == "B2-C" and sw.light_stage(0.0, 0.0, beta_db=None) == "A-B1"
+
+
+# --- flat signal: a dead input is INVALID, never A-B1 (14 Dec 2026) -------------------------
+def _raw_states(x, partner=None):
+    """Raw state of every 20 s window (5 s hop), with the flag as the scoring scripts compute it."""
+    an = sw.analyse(x, FS, partner=partner)
+    idx = sw.FlagIndex(an)
+    out = []
+    for b in range(20 * FS, len(x) + 1, 5 * FS):
+        a = b - 20 * FS
+        f = sw.window_features(an, a, b)
+        slow = sw.raw_slow_stage(f)
+        light = sw.light_stage(f["c_any"], 0.0) if f is not None else "A-B1"
+        out.append(sw.raw_state(slow, light, sw.ocular_flag(idx, a, b, FS)))
+    return an, out
+
+
+@pytest.mark.parametrize("offset", [0.0, 37.5, -800.0])
+def test_flat_signal_is_invalid_never_a_b1(offset):
+    an, states = _raw_states(np.full(60 * FS, offset))
+    assert an.bad.all()                               # scoring scripts that use the mask see it too
+    assert states and set(states) == {sw.INVALID}
+    assert sw.displayed_state(states[-13:]) == sw.INVALID
+
+
+def test_nearly_flat_noise_below_one_microvolt_is_invalid():
+    x = 0.3 * np.random.default_rng(3).standard_normal(60 * FS)
+    assert set(_raw_states(x)[1]) == {sw.INVALID}
+
+
+def test_quiet_real_background_is_not_flat():
+    an, states = _raw_states(background(60))
+    assert not sw.flat_mask(an.slow, FS).any()
+    assert set(states) == {"A-B1"}
+
+
+def test_dead_channel_beside_a_live_one():
+    live, dead = background(60, seed=4), np.zeros(60 * FS)
+    assert set(_raw_states(live)[1]) == {"A-B1"}      # the live channel alone is staged
+    assert set(_raw_states(dead)[1]) == {sw.INVALID}  # the dead channel alone is not
+    for x, partner in ((live, dead), (dead, live)):   # as a pair, a dead member invalidates the window
+        assert set(_raw_states(x, partner=partner)[1]) == {sw.INVALID}
+
+
+def test_signal_that_goes_dead_part_way():
+    x = np.concatenate((delta(60) + background(60, seed=5), np.zeros(60 * FS)))
+    _, states = _raw_states(x)
+    t_end = np.arange(20, 121, 5)                     # window end times, s
+    assert all(s == sw.INVALID for s, t in zip(states, t_end) if t >= 75)     # more than half dead
+    assert all(s != sw.INVALID for s, t in zip(states, t_end) if t <= 60)
+    assert "A-B1" not in [s for s, t in zip(states, t_end) if t > 60]         # dead time never reads lightest

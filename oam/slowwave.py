@@ -2,6 +2,10 @@
 # Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
 """Slow-wave detection for the depth stage (revision 5 candidate): detect_waves, shape_label, run rule.
 
+RESEARCH_NOTICE: Research display only. Not a measure of depth of anaesthesia or conscious state. Reads light through most of anaesthesia on the BIS sensor (14 Dec 2026).
+The absolute-amplitude stage is paused (plans/, 14 Dec 2026): it failed gates G1 and G1b and the
+VitalDB development check. Nothing in this module is used by the monitor.
+
 Specification: plans/depth-stage-fable-response.md, sections 2.3, 2.4 and 2.8. Gate G1 of that
 plan (plans/depth-stage-g1-plan.md) asks whether a frontal channel alone can tell ocular
 activity from cortical slow waves by amplitude, shape and timing.
@@ -30,6 +34,14 @@ import numpy as np
 from scipy import ndimage, signal
 
 OCULAR, STEP, CANDIDATE = "OCULAR", "STEP", "CANDIDATE"
+
+RESEARCH_NOTICE = ("Research display only. Not a measure of depth of anaesthesia or conscious state. "
+                   "Reads light through most of anaesthesia on the BIS sensor (14 Dec 2026).")
+
+# Flat signal (a dead or disconnected input). Added 14 Dec 2026, after the G1 and G1b results, which
+# were produced without it. Kept out of SlowWaveParams so that the frozen parameter files still match.
+FLAT_SD_UV = 1.0          # slow-band standard deviation below this is "flat"
+FLAT_WINDOW_S = 4.0       # length of the running window for the per-sample flat mask
 
 
 @dataclass(frozen=True)
@@ -213,6 +225,22 @@ def hard_fault_mask(x, fs, p: SlowWaveParams = SlowWaveParams()):
     return _dilate(bad, int(p.fault_pad_s * fs))
 
 
+def flat_mask(slow, fs):
+    """Samples where the slow band is flat: running standard deviation over FLAT_WINDOW_S below
+    FLAT_SD_UV. Flat time is treated as a hard fault, so it is removed as data and a window that
+    is mostly flat is INVALID. Without this a dead input has no waves and would read A-B1.
+
+    A real EEG this quiet in 0.5-4 Hz (deep suppression) is also removed; the stage for that is F,
+    which this module does not assign."""
+    slow = np.asarray(slow, float)
+    k = min(len(slow), max(1, int(round(FLAT_WINDOW_S * fs))))
+    if k < 2:
+        return np.ones(len(slow), bool)
+    m1 = ndimage.uniform_filter1d(slow, k, mode="nearest")
+    m2 = ndimage.uniform_filter1d(slow * slow, k, mode="nearest")
+    return np.sqrt(np.maximum(m2 - m1 * m1, 0.0)) < FLAT_SD_UV
+
+
 def movement_burst_mask(x, fs, p: SlowWaveParams = SlowWaveParams()):
     """Samples where the 25-45 Hz envelope exceeds hf_ratio times its running median.
 
@@ -244,6 +272,7 @@ class Analysis:
     high: np.ndarray
     e: np.ndarray
     unguarded_high: np.ndarray   # >= a_high, 0.5-2 Hz waves with no shape, run or movement guard
+    slow: np.ndarray = None      # the slow-band signal, kept for the window-level flat check
 
 
 def analyse(x, fs, p: SlowWaveParams = SlowWaveParams(), partner=None):
@@ -256,7 +285,7 @@ def analyse(x, fs, p: SlowWaveParams = SlowWaveParams(), partner=None):
     x = np.asarray(x, float)
     n = len(x)
     slow, wide = bandpass(x, *p.slow_band, fs), bandpass(x, *p.wide_band, fs)
-    fault = hard_fault_mask(x, fs, p)
+    fault = hard_fault_mask(x, fs, p) | flat_mask(slow, fs)
     burst = movement_burst_mask(x, fs, p)
     bad = fault.copy()
     waves = [w for w in detect_waves(slow, fs, p) if w.pp >= p.a_any]
@@ -315,7 +344,7 @@ def analyse(x, fs, p: SlowWaveParams = SlowWaveParams(), partner=None):
             e[w.start:w.end] = True
     for m in (any_, high, e):
         m &= ~bad
-    return Analysis(fs, waves, bad, any_, high, e, unguarded_high)
+    return Analysis(fs, waves, bad, any_, high, e, unguarded_high, slow)
 
 
 def match_bilateral(w: Wave, others, slow_l, slow_r, fs, p: SlowWaveParams = SlowWaveParams()):
@@ -343,9 +372,12 @@ def match_bilateral(w: Wave, others, slow_l, slow_r, fs, p: SlowWaveParams = Slo
 
 
 def window_features(an: Analysis, a: int, b: int, p: SlowWaveParams = SlowWaveParams()):
-    """Coverage fractions over samples [a, b). None means INVALID (too little usable time)."""
+    """Coverage fractions over samples [a, b). None means INVALID: too little usable time, or a
+    flat window (slow-band standard deviation below FLAT_SD_UV). A flat window is never A-B1."""
     usable = (b - a) - int(an.bad[a:b].sum())
     if usable < p.usable_min * (b - a):
+        return None
+    if an.slow is not None and b > a and float(np.std(an.slow[a:b])) < FLAT_SD_UV:
         return None
     return dict(c_any=an.any_[a:b].sum() / usable, c_high=an.high[a:b].sum() / usable,
                 c_E=an.e[a:b].sum() / usable, usable=usable / (b - a))
