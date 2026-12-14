@@ -48,6 +48,7 @@ Shimmer answered questions sent on 7 Dec 2026. Points that affect OAM:
 - **Software and licences.**
   - Shimmer3R firmware (`ShimmerResearch/shimmer3r-firmware`) and `log-and-stream-common`: Shimmer copyright, BSD-style licence with an added clause forbidding commercial use except with Shimmer products or with Shimmer's permission. **Source-available, not open source, and not GPL-compatible.** OAM may run this firmware on the device for non-commercial research, but must not copy Shimmer code into this repository. OAM's host-side parser is written from the protocol documentation.
   - Shimmer's Python sample scripts (`log-and-stream-common/Extras/python_scripts`): no licence file found. Reference only; do not copy.
+  - **Vendor statement (email from Shimmer, 14 Dec 2026):** "We place no limitations or license restrictions on the use of APIs." OAM relies on this for publishing its own GPL-3.0 host software that communicates with the device. The statement does not change the firmware licence above, and it is not a licence file for the sample scripts, so OAM still does not copy Shimmer firmware or script code.
   - pyshimmer: GPL-3.0-or-later; see the table above.
   - Shimmer also has C#, Java/Android and MATLAB APIs, and a JavaScript BLE API in development (not checked).
 - **Intended use.** Research instrument; not a medical device and not for clinical or diagnostic use. Research with healthy volunteers under ethics approval is within its intended use. OAM will use it for volunteer work only.
@@ -60,7 +61,7 @@ Shimmer answered questions sent on 7 Dec 2026. Points that affect OAM:
 - Proposed change to the open nociception index spec: replace the resolution requirement with "quantisation step ≤ 0.005 µS and measured noise SD ≤ 0.002 µS", so that 0.02 µS is at least 10 × noise.
 - Before any recording: bench-test noise and accuracy with fixed reference resistors on each range (GSR+ User Guide section 8.1), and run a 1-hour streaming test with GSR and PPG enabled, logging packet loss.
 
-Still to confirm with the vendor (follow-up sent 11 Dec 2026): noise floor per range; sustained GSR + PPG throughput to a Linux host, shipped Bluetooth module firmware version, and whether the dropped-packet count is readable by the host; whether publishing GPL host software written from Shimmer's documentation is consistent with Shimmer's terms; licence of the Python sample scripts.
+Still to confirm with the vendor (with Shimmer's technical team as of 14 Dec 2026): noise floor per range; sustained GSR + PPG throughput to a Linux host, shipped Bluetooth module firmware version, and whether the dropped-packet count is readable by the host. Resolved 14 Dec 2026: Shimmer places no restrictions on use of its APIs (see above).
 
 ## Check of galadriana/openibis (20 Nov 2026, commit 6b83624)
 
