@@ -15,8 +15,11 @@ specification section 9: A0 A1 A2 B0 B1 B2 C0 C1 C2 D0 D1 D2 E F.
 
 KUGLER'S STAGE DESCRIPTIONS - transcribed from Kugler's own comparative table ("Vergleichende
 Uebersicht ueber die EEG-Stadien des Schlafes", Abb. 42, chapter "Aenderung des Bewusstseins",
-p. 55; page supplied by A. Humphreys 13 Dec 2026; probably Kugler J, Elektroenzephalographie
-in Klinik und Praxis, Thieme - edition and year TO CONFIRM). Leading EEG feature / reaction:
+p. 55; page supplied by A. Humphreys 13 Dec 2026). Source: Kugler J. Elektroenzephalographie in
+Klinik und Praxis. 3rd ed. Stuttgart: Thieme, 1981 - the scheme's source as cited by Doenicke,
+Kugler et al., Anesth Analg 2007;105:982-92 (that the page is from this edition is assumed).
+Kugler's later refined criteria for propofol: docs/spec/kugler_refined_criteria.md.
+Leading EEG feature / reaction:
   A0 Wachheit       alpha occipital, normal variant          / visual blocking reaction (VBR)
   A1 Subvigilanz    alpha diffusion (spread forwards)        / VBR reduced
   A2                alpha low, sparse, slow; theta low       / VBR paradoxical

@@ -6,8 +6,8 @@
 Revision 1 took its stage descriptions from US 6,011,990. Its first sanity check failed: awake
 EEG was staged D (eye movements read as delta) and volatile anaesthesia at BIS 40–60 was staged A.
 Alice Humphreys then supplied Kugler's own comparative table (Abb. 42, p. 55, "Änderung des
-Bewußtseins"; probably Kugler J, *Elektroenzephalographie in Klinik und Praxis*, Thieme —
-edition and year to confirm). The full transcription is in the `oam/kugler.py` docstring.
+Bewußtseins"; Kugler J, *Elektroenzephalographie in Klinik und Praxis*, 3rd ed., Stuttgart:
+Thieme, 1981, as cited by Doenicke et al., Anesth Analg 2007;105:982–92). The full transcription is in the `oam/kugler.py` docstring.
 
 ## What the table changed
 | | Revision 1 (patent wording) | Kugler's table | Revision 2 |
