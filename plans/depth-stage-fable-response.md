@@ -4,7 +4,9 @@
 
 **How claims are marked.** **[F]** established fact, with a source. **[I]** reasonable inference from those facts. **[S]** speculation or a design guess. In the threshold table, **(K)** is from Kugler as paraphrased in the brief, **(L)** from other literature, **(O)** an OAM choice needing calibration.
 
-**What I could and could not check.** References were checked in PubMed on 14 Dec 2026. Where a DOI is given I read the abstract in this run; where only a PMID is given I confirmed the paper exists and am describing its content from memory. I have not seen Kugler's 1981 book or the full text of Doenicke 2007; every (K) entry rests on the brief's paraphrase. The AASM manual and Rechtschaffen & Kales are cited from memory.
+**What I could and could not check.** References were checked in PubMed on 14 Dec 2026. Where a DOI is given I read the abstract in this run; where only a PMID is given I confirmed the paper exists and am describing its content from memory. I have not seen Kugler's 1981 book. The AASM manual and Rechtschaffen & Kales are cited from memory.
+
+**Corrected 14 Dec 2026.** The original of this document took every (K) entry from the brief's paraphrase. The project lead then supplied the full text of Doenicke 2007, and every (K) row of §2.7 and the criteria in §1.4 and §2.6 were checked against its Table 1 (p. 984). The discrepancies are listed in "Corrections after checking Doenicke 2007, Table 1" below, and the affected passages have been changed in place. The original is the previous commit of this file.
 
 ---
 
@@ -15,6 +17,30 @@
 3. **Revisions 2–4 failed for one underlying reason:** they treated slow activity as depth evidence unless something vetoed it. The proposal inverts this. Slow waves count only if they are large, bilateral, rhythmic runs that persist for 60 s.
 4. **The paralysed, awake patient is the easy case for this design as far as artefact goes** (no blinks, no EMG, no movement). The remaining risks under paralysis are external rhythmic artefact, a calibration error in µV, and the irreducible one: a connected-conscious patient whose frontal EEG really does show alpha–delta.
 5. **Three cheap experiments decide feasibility before any more VitalDB cases are spent** (§4.1): the ocular/slow-wave discriminator on HMC and Sleep-EDF, where EOG gives ground truth; a re-labelling of "awake" in VitalDB by drug timing instead of BIS; and awake-in-theatre negative controls.
+
+## Corrections after checking Doenicke 2007, Table 1
+
+Table 1 has two columns that matter here: **NCT**, the Narcotrend score (2000 and 2002 versions), and **VEC**, Kugler's refined visual criteria. The brief's stage table paraphrases the VEC column. Items 1–3 change the specification; the rest change provenance or wording.
+
+| # | Where | What this document said | What Table 1 says | Change made |
+|---|---|---|---|---|
+| 1 | §1.4; §2.6 C0; §2.7 row 15 | Theta for 30%, 50% or continuously defines C0–C2, taken from Kugler's 1981 table as "(K)" | The VEC column gives **no theta percentage in C**. "Theta high 30% / 50% / continuous" is the **NCT column** (Narcotrend's C0/C1/C2). In VEC, C0–C2 are told apart by spindles, frontal beta, K-complexes and emerging delta | Relabelled. The 30% figure is "1981 per the brief; Narcotrend in Table 1", not a refined-criteria value |
+| 2 | §1.4; §2.1; §2.7 rows 9–11 | 2007 is qualitative for D, so the 1981 table supplies 30/50/80%; D0 is **high** delta 10–30% | VEC gives the figures itself: D0 "δ-waves up to 30%", D1 "**high** δ-waves during 50% of time", D2 "predominating **slow** δ-waves during 80%". "High" first appears at **D1**; D0's delta has no amplitude qualifier. The "≤ 30 / ≤ 50 / ≤ 80%" form is the NCT column | §1.4 rewritten. Requiring 75 µV waves for D0 is now marked (O), not (K). The rule is kept because it errs towards a lighter reading; a `c_any`-based D0 is listed as an alternative to evaluate before G2 |
+| 3 | §2.1; §2.4; §2.6 C1, C2; §2.7 row 19 | C1 is "frontal spindles", detected as a 10–14 Hz peak; "Kugler mentions 12–14/s" for spindles; ≥ 6 dB beta is used for C2 only | C1 is "abundant **β-rhythms** of increasing amplitude ('sleep spindles') frontally, and K-complexes, **low δ**". C2 is "abundant β (frontal), temporal transition to δ-waves, slow K-complexes". Spindles are called β or σ rhythms and **no frequency is given**. The only "12–14/s" in the table is in stage F (a 10–30 µV series superimposed on the bursts) | C1 and C2 are now both "abundant frontal beta", separated by delta (low in C1, emerging in C2). The 10–14 Hz spindle rule and its (K) label are withdrawn. The reason given for merging C0–C2 on the frontal pair is restated |
+| 4 | §2.6 C0 | Not mentioned | C0 includes "**low β occipital**" alongside precentral β-spindles, and "increasing δ-waves" | Added to the C0 rule for the occipital scale as (K) concept, (O) number |
+| 5 | §2.7 row 4 | "Kugler's delta is 0.5–3 /s" | True of E2 and F only. E0 is 2–3/s, E1 1–3/s; **no delta frequency is given for C or D** | Row reworded |
+| 6 | §2.7 rows 6, 8, 12 | E amplitude 100 µV; upper range 400 µV; lowest frequencies 2 / 1 / 0.5 Hz | Confirmed. In addition E0's range is **100–300 µV** (E1, E2 and F: 100–400 µV), and E0–E2 all require "continuous" delta with "no (isolated) K-complexes or spindles". The table does not say peak-to-peak; that is assumed | Rows annotated |
+| 7 | §2.7 row 11 | "(K) for 80% as the D2 ceiling" | VEC says D2 is slow delta "during 80%", a nominal value. The ceiling reading rests on the NCT column's "≤ 80%" | Row reworded |
+| 8 | §2.7 rows 29, 30; brief's F row | Suppression "≤ 20 µV for 1–8 s" | Bursts are "**bilateral**" and "**irregular**" 0.5–3/s delta; the intervals are printed as "1–8/s duration with low 5–7/s activity not exceeding 20 µV". "1–8/s" is almost certainly a misprint for 1–8 s | Rows annotated; "bilateral" added to burst confirmation when two channels are present |
+| 9 | §1.4; §2.6 A1 | The A1 conflict between "alpha diffusion" (1981) and "slowing alpha" (2007) | VEC A1 is "wakefulness with mental relaxation; slowing of α-frequency with up to 15% θ". "Alpha diffusion" appears in Table 1 only as Narcotrend's single A stage | Alpha slowing is the primary A1 sign; anteriorisation is kept as an (O) alternative |
+| 10 | §1.4; §2.10 | The 2007 criteria are "specific to propofol" | The caption is narrower: adequate for propofol-induced sedation, hypnosis and anaesthesia "**in the absence of other neuroactive drugs**" | Stated in §1.4 and §2.10. Opioids and volatile agents are outside what Table 1 claims |
+| 11 | §2.6 A0, B1 | A0 "theta < 15%"; B1 provenance "(O)" | A0: "predominant α-rhythm, low δ, θ, β", no number. B1: "moderate θ-waves of increasing amplitude with low δ, β" | A0's 15% confirmed as (O). B1 relabelled "(K) concept, (O) numbers" |
+
+**Confirmed without change:** the 20 s epoch (row 1); theta "up to 15%" in A1 and "up to 30%" in A2 and B0 (row 15); the five channels Fp2, F4, C4, P4, O2 against A2; grapho-elements counted with a focus on C4, P4 and O2; the 10 min baseline; the footnote that some substages need separate analysis of frontal and non-frontal patterns; the Bland–Altman bias of −0.8 (95% CI −6.2 to 4.5) and −1.9 (−6.3 to 2.5) substages; discordant trends in 9 of 24 administrations; discrepancies concentrated at Narcotrend B2–C2.
+
+**Two points in the paper that bear on the design and were not in the brief:**
+- Table 1 lists K-complexes through C0–D0 and then requires "no isolated K-complexes" for E. A K-complex is a large, isolated slow wave, so removing isolated slow waves (the run rule, §2.3) is consistent with Kugler treating them as something other than delta [I].
+- The authors found emergence, as scored visually, "accompanied by numerous K complexes", while Narcotrend "was already displaying wakefulness" (p. 990). Grapho-elements carry information that a frontal spectral method misses [F]. This design does not use them as evidence either; it only declines to count them as delta.
 
 ---
 
@@ -74,11 +100,17 @@ The brief's own diagnoses (§6, 1–6) are sound. I would add five points and re
 
 ### 1.4 Reconciling the 1981 table with the 2007 criteria
 
-Follow **Doenicke 2007 Table 1 as normative** (*Anesth Analg* 2007;105:982–92, PMID 17898377): it is the later, peer-reviewed refinement, it is specific to propofol, and it carries the amplitude and frequency figures for E and F. Use the **1981 table for the percentages where 2007 is qualitative**: theta for 30%, 50% or continuously in C, and delta up to 30%, 50% and 80% in D. Reading "D1: high delta 50% of the time" and "D2: 80% of the time" as the upper anchors of those substages makes the two sources agree: D0 up to 30%, D1 30–50%, D2 50–80%, E above 80% and continuous.
+Follow **Doenicke 2007 Table 1 (VEC column) as normative** (*Anesth Analg* 2007;105:982–92, PMID 17898377): it is the later, peer-reviewed refinement and it carries the amplitude and frequency figures for E and F. Its caption limits it to propofol "in the absence of other neuroactive drugs", which is narrower than the scope proposed in §2.10.
 
-The A1 conflict (1981 "alpha diffusion", 2007 "relaxed wakefulness with slowing alpha") is moot on the frontal pair, where A is not subdivided. With occipital electrodes, accept either sign (§2.6).
+**Delta in D.** Table 1 gives the figures itself: D0 "δ-waves up to 30%", D1 "high δ-waves during 50% of time", D2 "predominating slow δ-waves during 80%". Read literally, 50% and 80% are nominal values, not bounds. The banding used here (D0 up to 30%, D1 30–50%, D2 50–80%, E above 80% and continuous) treats them as upper anchors. Support for that reading comes from the brief's 1981 table and from the Narcotrend column of Table 1 ("≤ 30%, ≤ 50%, ≤ 80%"), not from Kugler's refined wording, so the band edges are (K) for the numbers and (O) for their use as boundaries.
 
-One mismatch should be stated plainly. Applying Kugler's 30/50/80% to waves that must each reach 75 µV is **not Kugler-equivalent**. A visual rater counts lower-amplitude delta as delta time, and by the sleep convention only 20% coverage with such waves already makes stage N3 (roughly Kugler D). The combination will read lighter than Kugler at the same EEG [I]. That is the safe direction for awareness, but the D0 lower bound and possibly the percentages will need calibration (O).
+**"High" delta starts at D1, not D0.** Table 1 puts no amplitude qualifier on D0's delta. Requiring 75 µV waves for D0 (§2.1) is therefore an OAM choice. It reads lighter than Kugler would, which is the safe direction, and it is kept for that reason.
+
+**Theta in C.** Table 1's refined criteria give no theta percentage for C0–C2. "Theta high 30% / 50% / continuous" is what Narcotrend uses, and what the brief reports from the 1981 table. Kugler's refined C substages rest on spindles, frontal beta, K-complexes and emerging delta. The 30% theta figure is kept as one route into the merged B2–C level, labelled accordingly.
+
+**A1.** Table 1 defines A1 by slowing of the alpha frequency with up to 15% theta. "Alpha diffusion" survives in Table 1 only as Narcotrend's single A stage. The conflict is moot on the frontal pair, where A is not subdivided. With occipital electrodes, alpha slowing is the primary sign and anteriorisation an (O) alternative (§2.6).
+
+One mismatch should be stated plainly. Applying Kugler's 30/50/80% to waves that must each reach 75 µV is **not Kugler-equivalent**. A visual rater counts lower-amplitude delta as delta time, and by the sleep convention only 20% coverage with such waves already makes stage N3 (roughly Kugler D). The combination will read lighter than Kugler at the same EEG [I], and more so at D0, where Kugler does not ask for "high" waves at all. That is the safe direction for awareness, but the D0 lower bound and possibly the percentages will need calibration (O).
 
 ---
 
@@ -90,7 +122,7 @@ One mismatch should be stated plainly. Applying Kugler's 30/50/80% to waves that
 |---|---|---|---|
 | 0 | **A–B1** "no anaesthetic pattern" | A0, A1, A2, B0, B1 | None (default) |
 | 1 | **B2–C** "sedative pattern" | B2, C0, C1, C2 | Cortical beta excess, or theta ≥ 30% of the time, or some qualifying delta |
-| 2 | **D0** | D0 | High delta 10–30% of the time |
+| 2 | **D0** | D0 | High delta 10–30% of the time. (O): Table 1 does not require D0's delta to be high |
 | 3 | **D1** | D1 | High delta 30–50% |
 | 4 | **D2** | D2 | High delta ≥ 50% |
 | 5 | **E** | E0, E1, E2 | Continuous delta of ≥ 100 µV |
@@ -102,7 +134,7 @@ One mismatch should be stated plainly. Applying Kugler's 30/50/80% to waves that
 - **A0 / A1 / A2.** They differ in the amount, frequency and spread of posterior alpha [F, Kugler's definitions].
 - **B0 / B1.** Low theta against residual low alpha. On Fp channels this is not separable from background and residual ocular activity [I].
 - **B2 against C0 by Kugler's own signs.** Vertex waves, precentral spindles and K-complexes after stimuli are central phenomena, and the last needs a stimulus [F]. The frontal surrogates are beta and theta.
-- **C0 / C1 / C2.** Kugler describes frontal spindles (C1) and frontal beta (C2), so these are observable in principle. I merge them because frontal spindles cannot be told from awake alpha without a posterior channel, and because Doenicke 2007 found the single-channel Narcotrend's errors concentrated at B2–C2 [F, per the brief].
+- **C0 / C1 / C2.** Table 1 describes abundant frontal beta rhythms in both C1 ("sleep spindles", with low delta) and C2 (with transition to delta), so these are observable in principle, and the EMG-separated beta excess is the nearest existing measure. I merge them on the frontal pair because C0's signs are precentral and occipital, because the C1/C2 boundary then rests on a small delta difference that is not yet calibrated, and because Doenicke 2007 found the single-channel Narcotrend's errors concentrated at B2–C2 [F]. *(Corrected: the original gave "frontal spindles cannot be told from awake alpha" as the reason. Kugler's frontal spindles are beta-range rhythms, so that reason applies to an alpha-band detector, not to his criterion.)*
 - **E0 / E1 / E2.** They differ only in the lowest delta frequency (2, 1, 0.5 /s). This is measurable frontally, but it depends on the amplifier's high-pass corner and on residual ocular drift below 1 Hz. Merged until validated [I].
 
 D0–D2, E and F are the frontally observable part of the scale: anaesthetic delta is frontally dominant [F; Purdon et al., *PNAS* 2013;110:E1142–51, PMID 23487781, from memory].
@@ -159,7 +191,8 @@ Constraint §3.1 is read strictly: artefact **removes time from both numerator a
 
 **Beta (brief question 5).** Use the built excess over the 1/f + EMG background.
 - Excess ≥ 3 dB, sustained, raises A–B1 to **B2–C**. The value sits above the estimator's ± 1 dB scatter and between OAM's awake (0.4 dB) and sedated (5.3 dB) medians.
-- Excess ≥ 6 dB is "abundant" and is used only in the 16-substage scale (C2).
+- Excess ≥ 6 dB is "abundant" and is used only in the 16-substage scale (C1 and C2, which Table 1 both describe as abundant frontal beta).
+- Table 1 calls spindles "β-spindles (σ-rhythms)" without a frequency. Conventional sigma is about 11–15 Hz (from memory), which straddles the lower edge of the 12.5–20 Hz band. Whether the band should reach down to 11 Hz is an open (O) question; lowering it brings it closer to awake and anaesthetic alpha.
 - Use the **level**, not a trend. "Increasing" needs a baseline the monitor may not have.
 - Beta **never gates D, E or F**. Kugler's "moderate beta" in D0 is descriptive.
 - **"Not assessable"** means beta is unknown. The stage is then computed without it and the display carries a flag. The only possible consequence is reading A–B1 where B2–C was true, which is the harmless direction.
@@ -181,25 +214,26 @@ Constraint §3.1 is read strictly: artefact **removes time from both numerator a
 
 **What O1/O2 add:**
 - **Posterior alpha**: its presence, the fraction of time present, its peak frequency, and its loss. This is Kugler's A0–A2 and B0.
-- **Anteriorisation index**: frontal alpha power over occipital alpha power, in dB. Alpha that is larger occipitally is the awake rhythm; alpha that is larger frontally is the anaesthetic one (Tinker et al., *Anesthesiology* 1977;46:252–9, PMID 402870; Purdon 2013; Vijayan et al., *J Neurosci* 2013;33:11070–5, PMID 23825412; all from memory) [F]. This resolves the awake-alpha problem that defeated revision 4 and makes frontal spindles usable for C1.
+- **Anteriorisation index**: frontal alpha power over occipital alpha power, in dB. Alpha that is larger occipitally is the awake rhythm; alpha that is larger frontally is the anaesthetic one (Tinker et al., *Anesthesiology* 1977;46:252–9, PMID 402870; Purdon 2013; Vijayan et al., *J Neurosci* 2013;33:11070–5, PMID 23825412; all from memory) [F]. This resolves the awake-alpha problem that defeated revision 4.
+- **Occipital beta**: Table 1's C0 includes "low β occipital" beside precentral β-spindles. An occipital channel can test that directly.
 - **Posterior delta**: loss of consciousness was accompanied by spread of delta and theta to posterior regions (Gugino 2001) [F]. A second, non-ocular view of slow waves helps D and E and corroborates that a frontal wave is cortical. The converse does not hold: a frontal wave with no occipital partner is not thereby ocular.
 
 | Substage | Rule with occipital electrodes | Provenance |
 |---|---|---|
 | A0 | Occipital alpha ≥ 50% of the time, posterior-dominant; theta < 15% | (K) concept, (O) numbers |
-| A1 | As A0, but alpha peak ≥ 0.5 Hz below baseline, or anteriorisation index risen ≥ 3 dB from baseline; theta ≤ 15% | (K) 15%; (O) rest. Needs a baseline; without one, report "A0–A1" |
+| A1 | As A0, but alpha peak ≥ 0.5 Hz below baseline (Table 1's sign), or anteriorisation index risen ≥ 3 dB from baseline (1981 "alpha diffusion", per the brief); theta ≤ 15% | (K) alpha slowing and 15%; (O) rest. Needs a baseline; without one, report "A0–A1" |
 | A2 | Occipital alpha 10–50% of the time; theta ≤ 30% | (K) 30%; (O) |
 | B0 | Occipital alpha < 10%; theta ≤ 30%, below amplitude threshold | (K), (O) |
-| B1 | As B0 with theta above amplitude threshold | (O) |
+| B1 | As B0 with theta above amplitude threshold | (K) concept ("moderate θ of increasing amplitude"), (O) numbers |
 | B2 | B-level theta plus beta excess ≥ 3 dB | (K) concept, (O) |
-| C0 | Theta ≥ 30% of the time; `c_any` ≥ 0.05 | (K) 1981 table, (O) |
-| C1 | Frontal 10–14 Hz peak ≥ 3 dB with anteriorisation index ≥ 0 dB | (K) concept, (O) |
-| C2 | Beta excess ≥ 6 dB with `c_any` ≥ 0.10 and `c_high` < 0.10 | (K) concept, (O) |
+| C0 | Theta ≥ 30% of the time; `c_any` ≥ 0.05; occipital beta excess < 3 dB | Theta 30%: 1981 table per the brief, Narcotrend column in Table 1; not in the refined criteria. "Diffuse θ, increasing δ, low β occipital": (K) concept. Numbers (O) |
+| C1 | Frontal beta excess ≥ 6 dB with `c_any` < 0.10 | (K) concept ("abundant β-rhythms ('sleep spindles') frontally, low δ"), (O) numbers. *Corrected: was a 10–14 Hz peak rule* |
+| C2 | Frontal beta excess ≥ 6 dB with `c_any` ≥ 0.10 and `c_high` < 0.10 | (K) concept ("abundant β (frontal), transition to δ-waves"), (O) numbers |
 | D0–D2 | As the coarse scale | |
-| E0 / E1 / E2 | E, with ≥ 80% of waves at 2–3 Hz / all waves ≥ 1 Hz / waves below 1 Hz present for ≥ 20% of the time | (K) bands, (O) |
+| E0 / E1 / E2 | E, with ≥ 80% of waves at 2–3 Hz / all waves ≥ 1 Hz / waves below 1 Hz present for ≥ 20% of the time | (K) bands, (O) fractions. Table 1 also caps E0 at 300 µV (400 µV for E1, E2); not used |
 | F | As the coarse scale | |
 
-Where several C rules hold, take the deepest.
+Where several C rules hold, take the deepest. K-complexes and vertex waves, which Table 1 uses in B2–D0, are not detected by any rule here.
 
 **Limits of this scale, stated plainly:**
 - Fp plus O is **not Kugler's montage**. C4 and P4 are missing, so vertex waves, precentral spindles and K-complexes remain unobserved. The B2, C0 and C1 rules are OAM surrogates. This yields 16 labels, and whether they agree with Kugler's visual classification is unknown.
@@ -217,22 +251,22 @@ Where several C rules hold, take the deepest.
 | 1 | Epoch length | 20 s | (K) |
 | 2 | Update interval | 5 s | (O) |
 | 3 | Highest frequency allowed to change the stage | 20 Hz | (O), motivated by (L) Whitham 2007: 10–200-fold EMG effect above 20 Hz |
-| 4 | Slow-wave detection band | 0.5–4 Hz | (O); Kugler's delta is 0.5–3 /s (K) |
+| 4 | Slow-wave detection band | 0.5–4 Hz | (O). Table 1 gives delta frequencies only for E and F (2–3, 1–3, 0.5–3 /s) (K); none for C or D |
 | 5 | "High" delta wave | ≥ 75 µV p-p, 0.5–2 Hz | (O) by decision §3.6; (L) AASM/R&K criterion, defined for a frontal–mastoid derivation |
-| 6 | E-grade delta wave | ≥ 100 µV p-p, 0.5–3 Hz | (K) |
+| 6 | E-grade delta wave | ≥ 100 µV p-p, 0.5–3 Hz | (K): 100–300 µV in E0, 100–400 µV in E1 and E2. Peak-to-peak is assumed; the table does not say |
 | 7 | Low-grade delta wave (`c_any`) | ≥ 40 µV p-p, 0.5–4 Hz | (O) |
-| 8 | Absolute amplitude limit | ± 250 µV (500 µV p-p) | (O); Kugler's upper range is 400 µV (K) |
-| 9 | D0 lower bound | `c_high` ≥ 0.10 | (O), no source |
-| 10 | D0 / D1 / D2 boundaries | `c_high` 0.30 / 0.50 | (K) |
-| 11 | E "continuous" | `c_E` ≥ 0.80 | (K) for 80% as the D2 ceiling; (O) as the meaning of "continuous" |
-| 12 | E0 / E1 / E2 lowest frequency | 2 / 1 / 0.5 Hz | (K) |
+| 8 | Absolute amplitude limit | ± 250 µV (500 µV p-p) | (O); Kugler's upper range is 400 µV in E1, E2 and F (K) |
+| 9 | D0 lower bound | `c_high` ≥ 0.10 | (O), no source. Using high waves for D0 at all is (O): Table 1's D0 is "δ-waves up to 30%" with no amplitude qualifier |
+| 10 | D0 / D1 / D2 boundaries | `c_high` 0.30 / 0.50 | (K) for the figures 30% and 50%; (O) for reading "high δ during 50%" as the D1 ceiling (supported by the Narcotrend column's ≤ 50%) |
+| 11 | E "continuous" | `c_E` ≥ 0.80 | (K) for 80% as D2's nominal value ("slow δ during 80%"); (O) as a D2 ceiling and as the meaning of "continuous" |
+| 12 | E0 / E1 / E2 lowest frequency | 2 / 1 / 0.5 Hz | (K), confirmed |
 | 13 | Theta band | 4–7.5 Hz | (O); band edges not given in the brief |
 | 14 | Theta amplitude threshold | 20 µV p-p equivalent | (O) |
-| 15 | Theta time for A1 / A2–B / C | ≤ 15% / ≤ 30% / ≥ 30% | (K) |
+| 15 | Theta time for A1 / A2–B0 / C | ≤ 15% / ≤ 30% / ≥ 30% | (K) for 15% and 30% in A1, A2 and B0. The ≥ 30% for C is **not** in the refined criteria: Narcotrend column of Table 1; 1981 table per the brief |
 | 16 | Beta band and background model | 12.5–20 Hz; 1/f + EMG floor | (O), built |
-| 17 | Beta "present" / "abundant" | ≥ 3 dB / ≥ 6 dB | (O) |
+| 17 | Beta "present" (B2) / "abundant" (C1, C2) | ≥ 3 dB / ≥ 6 dB | (O); the words "increasing" and "abundant" are (K) |
 | 18 | Beta "not assessable" | EMG floor at 16 Hz > 3× cortical background | (O), built |
-| 19 | Alpha / spindle peak (occipital scale only) | 7.5–12.5 Hz / 10–14 Hz, ≥ 3 dB over aperiodic fit | (O); Kugler mentions 12–14 /s (K); peak-over-background method (L) Donoghue et al., *Nat Neurosci* 2020;23:1655–65, PMID 33230329 |
+| 19 | Alpha peak (occipital scale only) | 7.5–12.5 Hz, ≥ 3 dB over aperiodic fit | (O); peak-over-background method (L) Donoghue et al., *Nat Neurosci* 2020;23:1655–65, PMID 33230329. *Corrected: the 10–14 Hz spindle band and its "(K) 12–14 /s" label are withdrawn. Table 1 gives spindles no frequency; its 12–14/s is a feature of stage F* |
 | 20 | Anteriorisation index for "anaesthetic alpha" | ≥ 0 dB | (O); concept (L) Tinker 1977, Purdon 2013 |
 | 21 | Ocular transient | unipolarity ≥ 0.6; lobe ≤ 400 ms; ≥ 4× background | (O); polarity and distribution (L) Iwasaki 2005 |
 | 22 | Step transient | 10–90% rise ≤ 10% of period | (O) |
@@ -242,11 +276,11 @@ Where several C rules hold, take the deepest.
 | 26 | Usable fraction for a valid epoch | ≥ 50% | (O), as revision 4 |
 | 27 | Deepening persistence | 60 s | (O) |
 | 28 | Lightening persistence | none | (O) |
-| 29 | F: suppression | OpenBSR ≥ 10% over 60 s | (L) Connor 2025 for the method; (O) for 10%. Kugler: ≤ 20 µV for 1–8 s (K), used as a cross-check |
-| 30 | F: burst confirmation | ≥ 3 alternations, bursts ≥ 4× suppression amplitude; or D0+ within 5 min | (O) |
+| 29 | F: suppression | OpenBSR ≥ 10% over 60 s | (L) Connor 2025 for the method; (O) for 10%. Kugler: intervals of low 5–7/s activity not exceeding 20 µV (K), used as a cross-check. Their duration is printed as "1–8/s", taken to mean 1–8 s |
+| 30 | F: burst confirmation | ≥ 3 alternations, bursts ≥ 4× suppression amplitude and, with two channels, present on both; or D0+ within 5 min | (O); "bilateral bursts" is (K) |
 | 31 | Baseline scaling | Amplitude thresholds may be **raised** to 1.5× the baseline's 95th-percentile slow-wave amplitude; never lowered | (O) |
 
-Twenty-six of the 31 rows are wholly or partly (O). That is the true state of the evidence: Kugler supplies the structure and the percentages, and almost every number needed to turn a visual scheme into code is an OAM choice.
+Twenty-seven of the 31 rows are wholly or partly (O). (The original count was 26; the check against Table 1 moved row 10 to "partly (O)" and showed that row 15's figure for C is not from the refined criteria.) Only the epoch length, the E amplitude, the E0/E1/E2 frequencies and the 15% and 30% theta figures are Kugler's without qualification. That is the true state of the evidence: Kugler supplies the structure, the E and F figures and the 15/30/50/80% values, and almost every number needed to turn a visual scheme into code is an OAM choice.
 
 ### 2.8 Pseudo-code
 
@@ -366,7 +400,7 @@ Notes for the implementer:
 - **Age.** Older patients have EEG amplitudes two- to three-fold smaller under propofol and sevoflurane (Purdon 2015) and smaller delta power in deep stages after age 70 (Schultz et al., *Acta Anaesthesiol Scand* 2004;48:27–34, [doi](https://doi.org/10.1111/j.1399-6576.2004.00258.x)); slow-wave amplitude in sleep already falls by middle age (Carrier 2011); power at slow-wave saturation falls with age (Warnaby et al., *Anesthesiology* 2017;127:645–57, [doi](https://doi.org/10.1097/ALN.0000000000001759)) [F]. A fixed 75 µV rule will therefore read older patients lighter than they are [I].
 - **Do not lower thresholds by age or baseline in the version that goes to validation.** Lowering moves errors towards the dangerous side, and there is no evidence that an awake baseline predicts the slow-wave amplitude a brain can reach [S]. Baseline may only raise thresholds (row 31), which protects the patient whose awake EEG already contains large slow activity.
 - **Instead, compute a second, relative coverage** (threshold scaled to the patient's own background) as a research output, and compare the two in OAM-DATA across age strata. Individual saturation (Ní Mhuircheartaigh et al., *Sci Transl Med* 2013;5:208ra148, PMID 24154602; Warnaby 2017) is the most principled individual scale, but it can only be identified after the patient has passed through it.
-- **Agent.** No agent-specific thresholds. Declare the intended scope as propofol and the volatile ethers, whose frontal signatures are alike (Akeju et al., *Anesthesiology* 2014;121:990–8, [doi](https://doi.org/10.1097/ALN.0000000000000436)) [F]. Outside that scope the stage still describes the pattern but its relation to drug effect breaks down: ketamine and nitrous oxide (little slow-wave or alpha signature), dexmedetomidine (sleep-like spindles and slow waves in a rousable patient; Akeju et al., *Anesthesiology* 2014;121:978–89, PMID 25187999, from memory), and opioid-dominant techniques.
+- **Agent.** No agent-specific thresholds. Declare the intended scope as propofol and the volatile ethers. Note that this is wider than the source: Table 1's caption offers the refined criteria for propofol "in the absence of other neuroactive drugs", so their use with volatile agents or alongside opioids is an extension by OAM [I]. The extension rests on the frontal signatures of propofol and sevoflurane being alike (Akeju et al., *Anesthesiology* 2014;121:990–8, [doi](https://doi.org/10.1097/ALN.0000000000000436)) [F]. Outside that scope the stage still describes the pattern but its relation to drug effect breaks down: ketamine and nitrous oxide (little slow-wave or alpha signature), dexmedetomidine (sleep-like spindles and slow waves in a rousable patient; Akeju et al., *Anesthesiology* 2014;121:978–89, PMID 25187999, from memory), and opioid-dominant techniques.
 - **The TIVA finding.** OAM found 5–8 dB less 1–10 Hz power under TIVA than under volatile agents at the same recorded BIS. With absolute thresholds the stage will read TIVA lighter at equal BIS [I]. Whether that is an error cannot be decided from these data, because BIS is not the truth. It needs response data (§4). Report all results by agent.
 
 ---
@@ -504,7 +538,7 @@ In ascending order of strength:
 **Fixed in advance (not tuned):**
 - The architecture: default light, positive evidence for depth, removal-only artefact handling, running-minimum display.
 - The prohibition on anything above 20 Hz changing the stage.
-- Kugler's percentages (15, 30, 50, 80%) and the 100 µV E criterion.
+- Kugler's percentages (15, 30, 50, 80%) and the 100 µV E criterion. Their use as band edges on 75 µV waves is an OAM reading (§1.4).
 - The 75 µV, 0.5–2 Hz definition of high delta (decision §3.6).
 - The rule that a baseline may raise thresholds and never lower them.
 - The endpoints and stopping rules.
@@ -542,7 +576,7 @@ In ascending order of strength:
 - Response to command after intubation occurs in roughly 5–11% of patients (Sanders 2017; Lennertz 2023); a meta-analysis of 22 heterogeneous, mostly low-quality studies found 34.8% responding at some point (Linassi et al., *Br J Anaesth* 2018;121:198–209, [doi](https://doi.org/10.1016/j.bja.2018.02.019)).
 - EEG amplitude under anaesthesia falls markedly with age (Purdon 2015; Schultz 2004; Warnaby 2017). Schultz also found that no single spectral parameter distinguished all stages.
 - Blinks give positive bifrontal potentials maximal at Fp1/Fp2 (Iwasaki 2005).
-- Kugler's method uses five channels and central graphoelements; single-channel Narcotrend read 1–2 substages lighter (Doenicke 2007, per the brief).
+- Kugler's method uses five channels and central grapho-elements; single-channel Narcotrend read 0.8 and 1.9 substages lighter on average, with wide limits (Doenicke 2007, full text read).
 
 **Reasonable inference**
 - No dependable positive marker of wakefulness exists on a frontal pair below 20 Hz; the default-light architecture follows from that.
@@ -562,7 +596,7 @@ In ascending order of strength:
 1. **No dataset available to OAM links frontal EEG pattern to responsiveness during surgical anaesthesia under neuromuscular block.** Until the isolated forearm subset of OAM-DATA exists, the stage can be validated as a pattern classifier and no further.
 2. **I know of no published frontal-only ocular discriminator validated against deep anaesthetic delta.** G1 is new work. I did not run a structured search for one in this session; that is worth an hour in IEEE Xplore before coding.
 3. **The spectral-slope evidence is five subjects per agent**, on high-density EEG, over a band that includes EMG.
-4. **Kugler's criteria reach this document third-hand** (book, then Doenicke 2007, then the brief's paraphrase). Someone should check rows marked (K) against Doenicke's Table 1 before the specification is frozen.
+4. **Kugler's criteria now reach this document second-hand.** The (K) rows were checked against Doenicke's Table 1 on 14 Dec 2026 (see "Corrections" above). The 1981 book has still not been seen, so everything attributed to the 1981 table rests on the brief. Table 1 is itself terse and has at least one misprint ("1–8/s duration"); a reader of the German original should confirm the D-stage wording and what "temporal transition to δ-waves" in C2 means.
 5. **Agent dependence cannot be adjudicated with BIS as the comparator.** Whether TIVA patients at "BIS 45" are lighter, as the stage will say, or the same, as BIS says, is not answerable from VitalDB.
 
 ### Suggested first three steps
@@ -600,11 +634,13 @@ In ascending order of strength:
 - Warnaby CE, et al. Investigation of slow-wave activity saturation during surgical anesthesia reveals a signature of neural inertia in humans. *Anesthesiology* 2017;127:645–57. [doi:10.1097/ALN.0000000000001759](https://doi.org/10.1097/ALN.0000000000001759)
 - Whitham EM, et al. Scalp electrical recording during paralysis: quantitative evidence that EEG frequencies above 20 Hz are contaminated by EMG. *Clin Neurophysiol* 2007;118:1877–88. [doi:10.1016/j.clinph.2007.04.027](https://doi.org/10.1016/j.clinph.2007.04.027)
 
+**Full text read (PDF supplied by the project lead, 14 Dec 2026)**
+- Doenicke AW, Kugler J, Kochs E, Rau J, Mückter H, Hoernecke R, Conzen P, Bromber H, Schneider G. The Narcotrend monitor and the electroencephalogram in propofol-induced sedation. *Anesth Analg* 2007;105:982–92. doi:10.1213/01.ane.0000281145.46541.de
+
 **Existence confirmed (journal, year, volume, first page); content and end pages from memory**
 - Akeju O, et al. *Anesthesiology* 2014;121:978–89 (propofol and dexmedetomidine EEG dynamics). PMID 25187999
 - Akeju O, et al. *Clin Neurophysiol* 2016;127:2414–22 (ketamine EEG signatures). PMID 27178861
 - Chennu S, et al. *PLoS Comput Biol* 2016;12:e1004669. PMID 26764466
-- Doenicke AW, Kugler J, Kochs E, et al. *Anesth Analg* 2007;105:982–92. PMID 17898377 (content as paraphrased in the brief)
 - Donoghue T, et al. *Nat Neurosci* 2020;23:1655–65. PMID 33230329
 - Foster BL, Liley DTJ. *Anesth Analg* 2011;113:758–65. PMID 21788312
 - Massimini M, et al. *J Neurosci* 2004;24:6862–70. PMID 15295020
