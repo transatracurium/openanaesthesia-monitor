@@ -41,8 +41,12 @@ cleaning step (`oam/eog.py`) and the slow-wave definition, not the depth stage.
 ## Changes made
 - `oam/eog.py`: VEOG = SO − IO with a dedicated supraorbital electrode; documentation of all
   of the above. HEOG = LOC − ROC unchanged.
-- Core montage: Fp1, Fp2 (EEG); LOC, ROC, SO, IO (EOG, cleaning only); M1 reference; Fpz bias
-  — 6 channels. Optional: O1, O2 — 8 channels in all (Cz dropped).
+- ~~Core montage: Fp1, Fp2 (EEG); LOC, ROC, SO, IO (EOG); M1 reference; Fpz bias.~~
+  **Superseded 14 Dec 2026 (A. Humphreys): no extra electrodes may be necessary.** Core = the
+  frontal EEG pair with reference and ground only. EOG (LOC, ROC, SO, IO) and occipital
+  (O1, O2) electrodes are optional extras; EOG subtraction may improve the signal when fitted
+  but must never be a required step. Blinks and eye movements are handled first by amplitude
+  rejection (they are roughly an order of magnitude larger than EEG).
 
 Scripts: `analysis/sleepedf_eog_check.py`, `analysis/hmc_eog_check.py` (results in `results/`,
 not committed).

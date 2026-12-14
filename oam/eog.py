@@ -4,6 +4,12 @@
 eog.py - streaming removal of ocular artefact from EEG by regression on EOG channels.
 RESEARCH USE ONLY.
 
+OPTIONAL BY DESIGN (decision A. Humphreys, 14 Dec 2026): OAM must work with the frontal EEG
+electrodes alone; no extra electrodes may be required. When EOG electrodes are fitted this step
+can improve the signal, but nothing downstream may depend on it. The primary defence against
+blinks and eye movements is amplitude-based artefact rejection in the depth stage: they produce
+deflections roughly an order of magnitude larger than the EEG.
+
 PRINCIPLE (A. Humphreys, 13 Dec 2026): eye movements and EMG are never evidence of conscious
 state. EOG channels are used here only to CLEAN the EEG; nothing downstream sees the EOG.
 A paralysed patient's eyes do not move, so the EOG is quiet and almost nothing is subtracted.
