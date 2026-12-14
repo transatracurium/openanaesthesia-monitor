@@ -20,7 +20,7 @@ In frontal-only mode, does a window-level "ocular activity present" flag, which 
 **Test: Sleep-EDF Expanded v1.0.0, sleep-cassette study** (Kemp et al., *IEEE Trans Biomed Eng* 2000;47:1185–94; PhysioNet, ODC-By 1.0).
 
 - Channel **EEG Fpz-Cz**, 100 Hz, resampled to 128 Hz (`resample_poly`, 32:25). **Staging only** (Rechtschaffen & Kales hypnogram; stages 3 and 4 are pooled as "S3–S4"). The EOG channel is not read.
-- **Test set: 133 recordings from 78 subjects** (`analysis/sleepedf_g1b_split.json`): all 153 sleep-cassette recordings in the bucket index, minus the 20 that the project examined on 13 Dec 2026 (night 1 of subjects 00–19; `docs/validation/eog_sleep_checks.md`). The sleep-telemetry study (temazepam) is not used.
+- **Test set: 133 recordings from 77 subjects** *(corrected from "78" on 14 Dec 2026, a miscount in the first version of this plan; the list of recordings is unchanged)* (`analysis/sleepedf_g1b_split.json`): all 153 sleep-cassette recordings in the bucket index, minus the 20 that the project examined on 13 Dec 2026 (night 1 of subjects 00–19; `docs/validation/eog_sleep_checks.md`). The sleep-telemetry study (temazepam) is not used.
 - **All scored epochs are used.** These are roughly 20-hour ambulatory recordings, so most wake is daytime wake with the eyes open. Epochs scored "Movement time" or "?" are dropped.
 - Source and integrity: PhysioNet's open-data bucket; each file checked against the bucket's `SHA256SUMS.txt` before use. `physionet.org` is not reachable from the build environment.
 - **What had been seen when this was written:** the bucket's index of file names and sizes. No Sleep-EDF file, including `RECORDS` and `SHA256SUMS.txt`, had been downloaded in this work.

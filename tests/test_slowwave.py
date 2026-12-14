@@ -197,3 +197,100 @@ def test_stage_boundaries():
     f = lambda c_high, c_e=0.0: dict(c_any=1.0, c_high=c_high, c_E=c_e)      # noqa: E731
     assert [sw.raw_slow_stage(f(v)) for v in (0.09, 0.10, 0.29, 0.30, 0.49, 0.50)] == ["<D0", "D0", "D0", "D1", "D1", "D2"]
     assert sw.raw_slow_stage(f(0.9, 0.79)) == "D2" and sw.raw_slow_stage(f(0.9, 0.80)) == "E"
+
+
+# --- ocular flag and the withheld state (gate G1b) -------------------------------------------
+
+SLOW = ["INVALID", "<D0", "D0", "D1", "D2", "E"]
+
+
+def test_withheld_never_maps_to_a_light_stage_raw():
+    """G1b endpoint P3, raw mapping: every combination of slow stage, light stage and flag."""
+    for slow in SLOW:
+        for light in sw.LIGHT:
+            for flag in (False, True):
+                got = sw.raw_state(slow, light, flag)
+                if slow == "INVALID":
+                    assert got == sw.INVALID
+                elif slow == "<D0":
+                    assert got == light                      # the flag does not touch light windows
+                elif flag:
+                    assert got == sw.WITHHELD and got not in sw.LIGHT
+                else:
+                    assert got == slow
+
+
+def test_flag_never_lightens_a_window():
+    """Setting the flag can only turn D0-E into WITHHELD; it never produces a different stage."""
+    for slow in SLOW:
+        for light in sw.LIGHT:
+            off, on = sw.raw_state(slow, light, False), sw.raw_state(slow, light, True)
+            assert on == off or (off in sw.DEEP and on == sw.WITHHELD)
+
+
+def test_withheld_never_maps_to_a_light_stage_display():
+    """G1b endpoint P3, display rule: exhaustive over all histories of length 1-5 from the 8 raw states."""
+    import itertools
+    states = sw.LIGHT + sw.DEEP + [sw.WITHHELD, sw.INVALID]
+    for n in range(1, 6):
+        for h in itertools.product(states, repeat=n):
+            got = sw.displayed_state(h)
+            if got in sw.LIGHT:
+                assert got in h                              # a light display only if a window really was light
+            if sw.WITHHELD in h and got in sw.DEEP:
+                raise AssertionError(f"deep stage displayed with a withheld window in the last 60 s: {h}")
+            if got in sw.DEEP:
+                assert all(s in sw.DEEP or s == sw.INVALID for s in h)
+                assert got == min((s for s in h if s in sw.DEEP), key=sw.DISPLAY_ORDER.index)
+
+
+def test_display_rule_examples():
+    W, I = sw.WITHHELD, sw.INVALID
+    assert sw.displayed_state(["D1"] * 12 + [W]) == W
+    assert sw.displayed_state([W] * 13) == W
+    assert sw.displayed_state(["D2"] * 12 + ["D0"]) == "D0"
+    assert sw.displayed_state([W] * 12 + ["B2-C"]) == "B2-C"         # lightening is immediate
+    assert sw.displayed_state([I] * 7 + ["E"] * 6) == I
+    assert sw.displayed_state([I] * 6 + [W] * 7) == W
+
+
+def test_flag_set_for_blink_train_and_withholds_depth():
+    x = background(80, seed=3)
+    for t in np.arange(8.0, 72.0, 1.1):
+        x = add_blink(x, t, amp=140.0)
+    an = sw.analyse(x, FS, P)
+    idx = sw.FlagIndex(an)
+    a, b = 50 * FS, 70 * FS
+    slow = sw.raw_slow_stage(sw.window_features(an, a, b, P))
+    assert slow in sw.DEEP                                   # the G1 weakness: the train passes as delta
+    assert sw.ocular_flag(idx, a, b, FS)
+    assert sw.raw_state(slow, "B2-C", sw.ocular_flag(idx, a, b, FS)) == sw.WITHHELD
+
+
+def test_flag_clear_for_negative_dominant_rhythmic_delta():
+    t = np.arange(80 * FS) / FS
+    ph = 2 * np.pi * 1.0 * t
+    x = -60.0 * (np.cos(ph) + 0.35 * np.cos(2 * ph)) + background(80, rms=3.0)     # sharp negative, broad positive
+    an = sw.analyse(x, FS, P)
+    a, b = 50 * FS, 70 * FS
+    assert sw.raw_slow_stage(sw.window_features(an, a, b, P)) in sw.DEEP
+    assert not sw.ocular_flag(sw.FlagIndex(an), a, b, FS)
+
+
+def test_flag_set_when_there_is_nothing_to_judge():
+    an = sw.analyse(background(80, rms=2.0), FS, P)
+    assert sw.ocular_flag(sw.FlagIndex(an), 50 * FS, 70 * FS, FS)
+
+
+def test_flag_ignores_activity_above_20_hz():
+    t = np.arange(80 * FS) / FS
+    x = -60.0 * (np.cos(2 * np.pi * t) + 0.35 * np.cos(4 * np.pi * t)) + background(80, rms=3.0)
+    ref = sw.ocular_flag(sw.FlagIndex(sw.analyse(x, FS, P)), 50 * FS, 70 * FS, FS)
+    for rms in (2.0, 5.0):
+        assert sw.ocular_flag(sw.FlagIndex(sw.analyse(x + emg(80, rms), FS, P)), 50 * FS, 70 * FS, FS) == ref
+
+
+def test_light_stage_routes():
+    assert sw.light_stage(0.0, 0.0) == "A-B1"
+    assert sw.light_stage(0.10, 0.0) == "B2-C" and sw.light_stage(0.0, 0.30) == "B2-C"
+    assert sw.light_stage(0.0, 0.0, beta_db=3.0) == "B2-C" and sw.light_stage(0.0, 0.0, beta_db=None) == "A-B1"

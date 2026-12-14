@@ -84,6 +84,7 @@ class Wave:
     pp: float           # uV peak-to-peak on the slow band
     label: str = ""     # OCULAR / STEP / CANDIDATE; "" if not examined (below a_any)
     cortical: bool = False
+    pol: float = 0.0    # (max + min) / (max - min) on the slow band: +1 all positive, -1 all negative
 
     def duration_s(self, fs):
         return (self.end - self.start) / fs
@@ -263,6 +264,8 @@ def analyse(x, fs, p: SlowWaveParams = SlowWaveParams(), partner=None):
     pad_o, pad_m = int(p.ocular_pad_s * fs), int(p.move_pad_s * fs)
     candidates = []
     for w in waves:
+        seg = slow[w.start:w.end]
+        w.pol = float((seg.max() + seg.min()) / (seg.max() - seg.min()))
         if w.pp >= p.a_high and w.freq <= p.high_fmax and not fault[w.start:w.end].any():
             unguarded_high[w.start:w.end] = True
         if fault[w.start:w.end].any():
@@ -274,8 +277,7 @@ def analyse(x, fs, p: SlowWaveParams = SlowWaveParams(), partner=None):
             continue
         w.label = shape_label(w, wide, background_pp(wide, w, fs, p, fault), fs, p)
         if w.label == CANDIDATE and np.isfinite(p.polarity_max):
-            seg = slow[w.start:w.end]
-            if (seg.max() + seg.min()) / (seg.max() - seg.min()) >= p.polarity_max:
+            if w.pol >= p.polarity_max:
                 w.label = "POSITIVE"
         if w.label == CANDIDATE:
             candidates.append(w)
@@ -370,3 +372,110 @@ def raw_slow_stage(f):
 
 def with_params(**kw):
     return replace(SlowWaveParams(), **kw)
+
+
+# ---------------------------------------------------------------------------------------------
+# Ocular flag and the "depth withheld" state (gate G1b)
+#
+# Decision of 14 Dec 2026 (plans/depth-stage-decision-ocular-withhold.md): in frontal-only mode
+# D0-E is not displayed while ocular activity is detected. The flag only withholds. It never
+# lowers a stage: a withheld window is its own state, like INVALID, and cannot display as
+# A-B1 or B2-C. Thresholds were developed on the 67 HMC development nights and frozen in
+# analysis/sleepedf_g1b_frozen.json. The flag reads the one frontal channel through the wave
+# list; waves deleted for a 25-45 Hz burst (MOVEMENT) are left out of it, so nothing above
+# 20 Hz reaches the flag.
+# ---------------------------------------------------------------------------------------------
+
+WITHHELD, INVALID = "WITHHELD", "INVALID"
+LIGHT = ["A-B1", "B2-C"]
+DEEP = ["D0", "D1", "D2", "E"]
+DISPLAY_ORDER = LIGHT + DEEP                      # light -> deep
+
+
+@dataclass(frozen=True)
+class OcularFlagParams:
+    context_s: float = 40.0        # the flag looks at the window and this long before it
+    pol_min: float = -0.08         # amplitude-weighted mean polarity of waves at or above this: flag
+    removed_min: float = 0.40      # share of wave time not counted as cortical at or above this: flag
+    sharp_min: float = 0.10        # share of waves labelled STEP or OCULAR at or above this: flag
+    theta_band: tuple = (4.0, 7.5)
+    theta_pp: float = 20.0         # uV peak-to-peak equivalent
+    theta_cov_min: float = 0.30
+    c_any_min: float = 0.10
+    beta_min_db: float = 3.0
+
+
+class FlagIndex:
+    """Prefix sums over the wave list so that the flag for any window costs two searches."""
+
+    def __init__(self, an: Analysis):
+        ws = [w for w in an.waves if w.label not in ("FAULT", "MOVEMENT")]
+        self.start = np.array([w.start for w in ws], np.int64)
+        self.end = np.array([w.end for w in ws], np.int64)
+        pp = np.array([w.pp for w in ws], float)
+        dur = (self.end - self.start).astype(float)
+        cols = [pp, pp * np.array([w.pol for w in ws], float), dur,
+                dur * np.array([w.cortical for w in ws], float),
+                np.array([w.label in (STEP, OCULAR) for w in ws], float), np.ones(len(ws))]
+        self.cum = np.vstack([np.concatenate(([0.0], np.cumsum(c))) for c in cols])
+
+    def features(self, a, b):
+        """(polarity, removed share, sharp share) of waves overlapping samples [a, b); None if there are none."""
+        i, j = np.searchsorted(self.end, a, side="right"), np.searchsorted(self.start, b, side="left")
+        if j <= i:
+            return None
+        pp, ppol, dur, dcor, sharp, n = self.cum[:, j] - self.cum[:, i]
+        return ppol / pp, 1.0 - dcor / dur, sharp / n
+
+
+def ocular_flag(index: FlagIndex, a, b, fs, fp: OcularFlagParams = OcularFlagParams()):
+    """True if ocular activity may be present in window [a, b) or the context before it.
+
+    Tuned for sensitivity: a false alarm costs availability, not safety. With no waves to
+    judge, the flag is set."""
+    f = index.features(a - int(fp.context_s * fs), b)
+    if f is None:
+        return True
+    pol, removed, sharp = f
+    return bool(pol >= fp.pol_min or removed >= fp.removed_min or sharp >= fp.sharp_min)
+
+
+def theta_mask(x, fs, fp: OcularFlagParams = OcularFlagParams()):
+    """Samples where the 4-7.5 Hz envelope exceeds theta_pp peak-to-peak equivalent."""
+    return np.abs(signal.hilbert(bandpass(x, *fp.theta_band, fs))) >= fp.theta_pp / 2.0
+
+
+def light_stage(c_any, theta_cov, beta_db=None, fp: OcularFlagParams = OcularFlagParams()):
+    """A-B1 or B2-C (response section 2.8). beta_db None means not assessable or not used."""
+    if theta_cov >= fp.theta_cov_min or c_any >= fp.c_any_min or (beta_db is not None and beta_db >= fp.beta_min_db):
+        return "B2-C"
+    return "A-B1"
+
+
+def raw_state(slow_stage, light, flag):
+    """Raw state of one window in frontal-only mode.
+
+    slow_stage: output of raw_slow_stage. light: "A-B1" or "B2-C". flag: ocular flag.
+    The flag acts only on D0-E, and only by replacing it with WITHHELD."""
+    if slow_stage == INVALID:
+        return INVALID
+    if slow_stage in DEEP:
+        return WITHHELD if flag else slow_stage
+    return light
+
+
+def displayed_state(history):
+    """The 60 s display rule with the withheld state. history: raw states of the last 60 s.
+
+    More than half INVALID: INVALID. Any window that really was light: the lightest of those
+    (lightening is immediate). Otherwise any WITHHELD: WITHHELD. Otherwise the lightest of
+    D0-E. WITHHELD is never turned into a light stage; a D-E display needs 60 s free of it."""
+    history = list(history)
+    if not history or history.count(INVALID) > len(history) / 2:
+        return INVALID
+    lights = [s for s in history if s in LIGHT]
+    if lights:
+        return min(lights, key=DISPLAY_ORDER.index)
+    if WITHHELD in history:
+        return WITHHELD
+    return min((s for s in history if s in DEEP), key=DISPLAY_ORDER.index)

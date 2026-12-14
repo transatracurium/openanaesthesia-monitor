@@ -1,0 +1,64 @@
+{
+ "frozen": true,
+ "slowwave": {
+  "slow_band": [
+   0.5,
+   4.0
+  ],
+  "wide_band": [
+   0.1,
+   30.0
+  ],
+  "hf_band": [
+   25.0,
+   45.0
+  ],
+  "min_period_s": 0.25,
+  "max_period_s": 2.0,
+  "a_any": 40.0,
+  "a_high": 75.0,
+  "a_e": 100.0,
+  "high_fmax": 2.0,
+  "e_fmax": 3.0,
+  "flank_s": 0.25,
+  "unipolarity_min": 0.6,
+  "lobe_max_ms": 400.0,
+  "isolation_min": 4.0,
+  "background_s": 4.0,
+  "ocular_pad_s": 0.1,
+  "rise_frac_max": 0.1,
+  "polarity_max": Infinity,
+  "run_min_waves": 3,
+  "run_max_gap_s": 0.5,
+  "run_cv_max": 0.5,
+  "run_member_min_pp": 40.0,
+  "abs_limit": 250.0,
+  "step_limit": 150.0,
+  "step_ms": 20.0,
+  "fault_pad_s": 0.5,
+  "hf_ratio": 5.0,
+  "hf_median_s": 30.0,
+  "move_pad_s": 0.5,
+  "usable_min": 0.5,
+  "bi_overlap_min": 0.5,
+  "bi_ratio": [
+   0.5,
+   2.0
+  ],
+  "bi_r_min": 0.7
+ },
+ "ocular_flag": {
+  "context_s": 40.0,
+  "pol_min": -0.08,
+  "removed_min": 0.4,
+  "sharp_min": 0.1,
+  "theta_band": [
+   4.0,
+   7.5
+  ],
+  "theta_pp": 20.0,
+  "theta_cov_min": 0.3,
+  "c_any_min": 0.1,
+  "beta_min_db": 3.0
+ }
+}
