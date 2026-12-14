@@ -56,7 +56,7 @@ The two channels are an **ipsilateral pair sharing an electrode**, not Fp1/Fp2-l
 | Step | Commit on `main` |
 |---|---|
 | Plan, before any detector run on VitalDB | `f62a23d` |
-| Code and write-up | see repository log |
+| Code and write-up | `74bfad0` |
 
 - Only the 106 already-used cases were opened. The 60 from the `default_rng(2028)` draw were not listed in the repository; I reproduced them from VitalDB's track index and confirmed the method against the recorded 2027 draw.
 - Two configurations were scored (the G1b freeze on each channel). Nothing was tuned.
