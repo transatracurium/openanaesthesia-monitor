@@ -4,7 +4,7 @@ An open, inspectable platform for neurophysiological monitoring in anaesthesia a
 
 > **Research use only. Not a medical device.** OAM has no regulatory approval and must not be used to guide patient care. The OpenBCI Cyton board used for acquisition is a non-medical research board; do not connect it to a person outside an approved research and ethics framework.
 
-**Status: pre-alpha (v0.2.0-alpha1).** One module works end to end on synthetic data. Nothing here has yet been validated against real recordings or a commercial monitor. See [Verification status](#verification-status).
+**Status: pre-alpha (v0.2.0-alpha1).** The acquisition engine works end to end on synthetic data. OpenIBIS-R, OpenBSR and the depth-stage work have been checked exploratorily against real recordings (VitalDB, with its recorded BIS, and public sleep databases), but **no module is validated, and there is no depth-of-anaesthesia output fit for clinical display** (14 Dec 2026; see [What exists today](#what-exists-today)). The acquisition hardware path is untested on a person. See [Verification status](#verification-status).
 
 ## Why
 
