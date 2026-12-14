@@ -9,9 +9,10 @@ Research use only.
 """
 from __future__ import annotations
 import argparse
+import textwrap
 import numpy as np
 from .display import DisplayBuffer, colour_lut, DSA_DB_RANGE
-from .kugler import STAGES
+from .kugler import RESEARCH_NOTICE, STAGES
 
 
 def render(snap, path, title="OpenAnaesthesia Monitor - RESEARCH USE ONLY"):
@@ -48,7 +49,8 @@ def render(snap, path, title="OpenAnaesthesia Monitor - RESEARCH USE ONLY"):
             ax.step(kt[:, 0] / 60, np.where(kt[:, 2] > 0, kt[:, 1], np.nan), where="post", color="tab:blue", lw=1.2)
         ax.set_ylim(len(STAGES) - 0.5, -0.5)
         ax.set_yticks(range(len(STAGES))); ax.set_yticklabels(STAGES, fontsize=6)
-        ax.set_xlabel("minutes"); ax.set_title("OAM Kugler-type stage (primary; invalid values not drawn)", fontsize=9)
+        ax.set_xlabel("minutes"); ax.set_title("OAM Kugler-type stage (invalid values not drawn)\n" + "\n".join(textwrap.wrap(RESEARCH_NOTICE, 70)),
+                                                  fontsize=7, color="darkred")
         ax = fig.add_subplot(gs[2, j])
         m = snap["dsa"][n]; f = snap["freqs"]; t_end = snap["dsa_t"][n]; span = m.shape[1]
         ax.imshow(m, origin="lower", aspect="auto", cmap=cmap, vmin=DSA_DB_RANGE[0], vmax=DSA_DB_RANGE[1],

@@ -3,8 +3,12 @@
 """
 kugler.py - OAM rule-based Kugler-type EEG stage (A0 ... F).
 
-OAM's PRIMARY depth-of-anaesthesia output (decision: A. Humphreys, 13 Dec 2026); OpenIBIS-R
-is secondary. Enabled by default. Research use only: NOT validated (see revision 2 below).
+RESEARCH_NOTICE: Research display only. Not a measure of depth of anaesthesia or conscious state. Reads light through most of anaesthesia on the BIS sensor (14 Dec 2026).
+The absolute-amplitude Kugler-type stage is PAUSED (decision: A. Humphreys, 14 Dec 2026). The code
+still runs, and the stage still leads the display layout, so that recordings can be inspected.
+
+History: made OAM's primary depth output on 13 Dec 2026, with OpenIBIS-R secondary. Enabled by
+default. NOT validated (see revision 2 below).
 
 LABEL: "OAM Kugler-type stage". This is NOT Narcotrend and NOT a validated classifier.
 Narcotrend's automated staging is proprietary (multivariate discriminant functions trained
@@ -126,6 +130,10 @@ STATE_BAND = (0.5, 15.0)        # revision 4: the stage uses ONLY 0.5-15 Hz cort
 LABELS = ("flat", "artefact", "delta", "theta_high", "theta_mid", "theta_low", "alpha", "mixed")
 CONTEXT_S = 10.0                                   # context for the ocular-artefact test
 _EYE_B, _EYE_A = _sig.butter(2, [0.5, 3.5], "bandpass", fs=FS)
+
+RESEARCH_NOTICE = ("Research display only. Not a measure of depth of anaesthesia or conscious state. "
+                   "Reads light through most of anaesthesia on the BIS sensor (14 Dec 2026).")
+
 STAGES = ("A0", "A1", "A2", "B0", "B1", "B2", "C0", "C1", "C2", "D0", "D1", "D2", "E", "F")
 
 THRESHOLDS = dict(

@@ -5,7 +5,8 @@ display.py - thread-safe display state shared between the acquisition thread (wr
 a GUI or snapshot renderer (reader). No GUI code here, so it is tested without a screen.
 
 Holds, per derivation: the last `raw_s` seconds of 128 Hz EEG, a rolling DSA matrix, the
-Kugler-type stage trend (the primary output), the OpenIBIS-R/BSR trend (secondary), and the
+Kugler-type stage trend (research display only, paused 14 Dec 2026; see oam.kugler.RESEARCH_NOTICE),
+the OpenIBIS-R/BSR trend, and the
 latest results with all their components.
 """
 from __future__ import annotations
