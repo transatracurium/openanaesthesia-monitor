@@ -149,7 +149,7 @@ Two: the G1b freeze on channel 1 and on channel 2 (channel 2: awake D0–E displ
 ## Limits
 
 - In sample, one centre, one sensor type, adults.
-- "Awake" is defined by pump timing. Hand boluses are untimed; 12 cases had midazolam recorded.
+- "Awake" is defined by pump timing. Hand boluses are untimed. One of the 62 awake cases had midazolam recorded, and 13 had a hand propofol bolus without a propofol pump.
 - Awake data are thin: 155–204 min of live signal from 31–47 cases.
 - The anaesthetic floors (propofol effect-site 2.0 µg/ml; age-adjusted MAC 0.7, nitrous oxide not counted) are judgement calls. The MAC-40 values used were not re-checked against the source paper.
 - Checksums of the case files (version 1.0.1 from VitalDB) differ from PhysioNet's copy (1.0.0), so they are pinned but not independently verified.
