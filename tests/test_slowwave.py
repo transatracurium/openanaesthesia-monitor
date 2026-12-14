@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Alice Humphreys and OpenAnaesthesia Monitor contributors
+"""Slow-wave detection, shape labels and the run rule (oam/slowwave.py) on synthetic signals.
+
+Synthetic shapes only: these show the code does what the specification says, not that the
+specification works on patients. See docs/validation/depth_stage_g1_hmc.md for real data.
+"""
+import numpy as np
+import pytest
+from scipy import signal
+
+from oam import slowwave as sw
+
+FS = 128
+P = sw.SlowWaveParams()
+
+
+def background(seconds, rms=6.0, seed=0):
+    """Low-amplitude 1/f-like EEG background."""
+    rng = np.random.default_rng(seed)
+    x = np.cumsum(rng.standard_normal(int(seconds * FS)))
+    x = signal.sosfiltfilt(signal.butter(2, [1.0, 30], "bandpass", fs=FS, output="sos"), x)
+    return x / x.std() * rms
+
+
+def delta(seconds, freq=1.2, pp=120.0):
+    t = np.arange(int(seconds * FS)) / FS
+    return 0.5 * pp * np.sin(2 * np.pi * freq * t)
+
+
+def add_blink(x, at_s, amp=150.0, fwhm_s=0.2):
+    t = np.arange(len(x)) / FS
+    return x + amp * np.exp(-0.5 * ((t - at_s) / (fwhm_s / 2.355)) ** 2)
+
+
+def add_saccade(x, at_s, amp=120.0, tau_s=1.0):
+    t = np.arange(len(x)) / FS - at_s
+    return x + np.where(t >= 0, amp * np.exp(-np.clip(t, 0, None) / tau_s), 0.0)
+
+
+def emg(seconds, rms, seed=1):
+    rng = np.random.default_rng(seed)
+    x = signal.sosfiltfilt(signal.butter(4, 22, "highpass", fs=FS, output="sos"), rng.standard_normal(int(seconds * FS)))
+    return x / x.std() * rms
+
+
+def stage(x, a_s=10, b_s=30, **kw):
+    an = sw.analyse(x, FS, P, **kw)
+    return sw.raw_slow_stage(sw.window_features(an, a_s * FS, b_s * FS, P)), an
+
+
+def test_detect_waves_measures_frequency_and_amplitude():
+    waves = sw.detect_waves(delta(20, 1.0, 100.0), FS, P)
+    assert len(waves) >= 17
+    assert all(abs(w.freq - 1.0) < 0.05 and abs(w.pp - 100.0) < 2.0 for w in waves)
+
+
+def test_detect_waves_ignores_periods_outside_half_to_four_hz():
+    assert sw.detect_waves(delta(20, 0.3, 100.0), FS, P) == []
+    assert sw.detect_waves(delta(20, 6.0, 100.0), FS, P) == []
+
+
+def labels_near(an, at_s, tol_s=0.6):
+    return {w.label for w in an.waves if w.start / FS - tol_s <= at_s <= w.end / FS + tol_s}
+
+
+def test_blink_is_ocular_and_removed():
+    x = add_blink(background(40), 20.0)
+    s, an = stage(x)
+    assert sw.OCULAR in labels_near(an, 20.0)
+    assert an.bad[int(20.0 * FS)] and not an.any_.any()
+    assert s == "<D0"
+
+
+def test_saccade_is_step_and_removed():
+    x = add_saccade(background(40), 20.0)
+    s, an = stage(x)
+    assert labels_near(an, 20.0) & {sw.STEP, sw.OCULAR, "MOVEMENT"}      # any removal label
+    assert not an.high.any() and s == "<D0"
+
+
+def test_continuous_delta_is_candidate_cortical_and_reads_e():
+    x = delta(40) + background(40, rms=3.0)
+    s, an = stage(x)
+    inner = [w for w in an.waves if 5 * FS < w.start < 35 * FS]
+    assert all(w.label == sw.CANDIDATE and w.cortical for w in inner)
+    assert s == "E"
+
+
+def test_run_rule_needs_three_abutting_waves_of_similar_period():
+    mk = lambda a, per: sw.Wave(a, a + int(per * FS), 1.0 / per, 100.0, sw.CANDIDATE)   # noqa: E731
+    run = [mk(i * FS, 1.0) for i in range(4)]
+    lone = [mk(20 * FS, 1.0)]
+    pair = [mk(30 * FS, 1.0), mk(31 * FS, 1.0)]
+    irregular = [mk(40 * FS, 0.25), mk(int(40.25 * FS), 2.0), mk(int(42.25 * FS), 0.25)]
+    cortical, isolated = sw.run_rule(run + lone + pair + irregular, FS, P)
+    assert cortical == run
+    assert isolated == lone + pair + irregular
+
+
+def test_isolated_slow_wave_is_removed_not_counted():
+    x = background(40)
+    x[20 * FS:21 * FS] += 0.5 * 120.0 * np.sin(2 * np.pi * np.arange(FS) / FS)     # one biphasic wave, K-complex-like
+    s, an = stage(x)
+    assert not an.high.any() and s == "<D0"
+    assert an.bad[int(20.5 * FS)]
+
+
+def test_scattered_blinks_never_read_d0_or_deeper():
+    x = background(60, seed=3)
+    for t in (8.0, 11.5, 16.2, 19.0, 24.4, 27.1, 33.0, 36.8, 41.5, 44.2, 49.9):
+        x = add_blink(x, t, amp=140.0)
+    an = sw.analyse(x, FS, P)
+    for a in range(5, 36, 5):
+        assert sw.raw_slow_stage(sw.window_features(an, a * FS, (a + 20) * FS, P)) in ("<D0", "INVALID")
+
+
+@pytest.mark.xfail(strict=True, reason="Known weakness: a regular train of blinks about 1 s apart is no longer isolated, "
+                   "forms a run and passes as delta. Seen on real data too: docs/validation/depth_stage_g1_hmc.md")
+def test_rhythmic_blink_train_never_reads_d0_or_deeper():
+    x = background(60, seed=3)
+    for t in np.arange(8.0, 52.0, 1.1):
+        x = add_blink(x, t, amp=140.0)
+    an = sw.analyse(x, FS, P)
+    for a in range(5, 36, 5):
+        assert sw.raw_slow_stage(sw.window_features(an, a * FS, (a + 20) * FS, P)) in ("<D0", "INVALID")
+
+
+def test_polarity_rule_is_off_by_default_and_removes_positive_waves_when_on():
+    x = background(60, seed=3)
+    for t in np.arange(8.0, 52.0, 1.1):
+        x = add_blink(x, t, amp=140.0)
+    assert not np.isfinite(P.polarity_max)
+    an = sw.analyse(x, FS, sw.with_params(polarity_max=0.2))
+    assert not an.high.any()
+
+
+def test_removed_time_leaves_numerator_and_denominator():
+    """Artefact must not dilute coverage: half delta, half blink-filled, still reads as delta."""
+    x = background(40, rms=3.0)
+    x[10 * FS:20 * FS] += delta(10)
+    for t in np.arange(20.8, 29.5, 0.9):
+        x = add_blink(x, t, amp=160.0)
+    an = sw.analyse(x, FS, P)
+    f = sw.window_features(an, 10 * FS, 30 * FS, P)
+    plain = sw.window_features(sw.analyse(background(40, rms=3.0) + np.r_[np.zeros(10 * FS), delta(10), np.zeros(20 * FS)], FS, P),
+                               10 * FS, 30 * FS, P)
+    assert f is None or f["c_high"] >= plain["c_high"]
+
+
+def test_epoch_invalid_when_most_of_it_is_fault():
+    x = background(40)
+    x[10 * FS:25 * FS] = 400.0
+    an = sw.analyse(x, FS, P)
+    assert sw.window_features(an, 10 * FS, 30 * FS, P) is None
+    assert sw.raw_slow_stage(None) == "INVALID"
+
+
+def test_stationary_emg_changes_no_slow_stage():
+    """EMG is never evidence of state: stationary activity above 20 Hz leaves D/E decisions alone."""
+    for base in (delta(40) + background(40, rms=3.0), background(40), add_blink(background(40), 20.0),
+                 delta(40, 1.0, 85.0) * (np.arange(40 * FS) % (4 * FS) < 2 * FS) + background(40, rms=3.0)):
+        ref, _ = stage(base)
+        for rms in (2.0, 5.0):
+            got, _ = stage(base + emg(40, rms))
+            assert got == ref
+
+
+def test_emg_burst_can_only_delete():
+    """A movement burst coinciding with delta removes time; it cannot make the stage deeper."""
+    x = delta(40, 1.0, 85.0) * (np.arange(40 * FS) % (4 * FS) < 2 * FS) + background(40, rms=3.0)
+    ref, _ = stage(x)
+    burst = np.zeros(40 * FS)
+    burst[18 * FS:20 * FS] = emg(2, 30.0)
+    got, _ = stage(x + burst)
+    order = sw.SLOW_ORDER
+    assert got == "INVALID" or order.index(got) <= order.index(ref)
+
+
+def test_bilateral_partner_required_when_second_channel_given():
+    x = delta(40) + background(40, rms=3.0, seed=1)
+    same = delta(40) + background(40, rms=3.0, seed=2)
+    flat = background(40, rms=3.0, seed=2)
+    assert stage(x, partner=same)[0] == "E"
+    s, an = stage(x, partner=flat)
+    assert not an.high.any() and s in ("<D0", "INVALID")
+
+
+def test_smaller_channel_sets_bilateral_amplitude():
+    x = delta(40, pp=120.0) + background(40, rms=2.0, seed=1)
+    weak = delta(40, pp=60.0) + background(40, rms=2.0, seed=2)
+    s, an = stage(x, partner=weak)
+    assert an.any_.any() and not an.high.any()
+
+
+def test_stage_boundaries():
+    f = lambda c_high, c_e=0.0: dict(c_any=1.0, c_high=c_high, c_E=c_e)      # noqa: E731
+    assert [sw.raw_slow_stage(f(v)) for v in (0.09, 0.10, 0.29, 0.30, 0.49, 0.50)] == ["<D0", "D0", "D0", "D1", "D1", "D2"]
+    assert sw.raw_slow_stage(f(0.9, 0.79)) == "D2" and sw.raw_slow_stage(f(0.9, 0.80)) == "E"
