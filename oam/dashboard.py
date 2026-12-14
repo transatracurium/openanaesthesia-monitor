@@ -9,7 +9,8 @@ dashboard.py - live display (PyQt6 + pyqtgraph). RESEARCH USE ONLY.
         # plays a VitalDB case's recorded EEG; the recorded BIS is drawn grey for comparison
 
 Layout (OAM specification section 14, for the modules that exist so far): per derivation a
-tile led by the OAM Kugler-type stage (PRIMARY output) with OpenIBIS-R (secondary), BSR,
+tile led by the OAM Kugler-type stage (research display only, paused 14 Dec 2026; the notice in
+oam.kugler.RESEARCH_NOTICE is drawn with it) with OpenIBIS-R, BSR,
 SEF95 and SQI beneath it; a Kugler stage trend; a DSA with the 30-47 Hz band marked; an
 OpenIBIS-R/BSR trend; and the raw EEG. Buttons mark events. Invalid values are shown greyed and
 labelled INVALID, never hidden or replaced (PHIL-005).
@@ -27,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from .display import DisplayBuffer, colour_lut, DSA_DB_RANGE
-from .kugler import STAGES
+from .kugler import RESEARCH_NOTICE, STAGES
 from .pipeline import Monitor, Derivation, EVENT_CODES
 from .sources import BrainFlowSource, SyntheticSource, VitalDBSource
 from .storage import SQLiteStore, make_recorder
@@ -126,10 +127,14 @@ def main(argv=None):
         detail = QtWidgets.QLabel("")
         detail.setStyleSheet("font-size:12px;")
         col.addWidget(tile)
+        notice = QtWidgets.QLabel(RESEARCH_NOTICE)
+        notice.setWordWrap(True)
+        notice.setStyleSheet("font-size:12px;font-weight:bold;color:darkred;")
+        col.addWidget(notice)
         col.addWidget(second)
         col.addWidget(detail)
 
-        kplot = pg.PlotWidget(title="OAM Kugler-type stage (primary); invalid values not drawn")
+        kplot = pg.PlotWidget(title="OAM Kugler-type stage; invalid values not drawn<br>" + RESEARCH_NOTICE)
         kplot.setYRange(-0.5, len(STAGES) - 0.5)
         kplot.invertY(True)                                   # A0 at the top, F at the bottom
         major = [(i, s_) for i, s_ in enumerate(STAGES) if s_ in ("A0", "B0", "C0", "D0", "F")]
