@@ -107,7 +107,7 @@ def main():
           f"walked {len(walked)}.\n")
     print("| Order | Case | Result | Agent / reason | Usable min | EEG2 |\n|---|---|---|---|---|---|")
     for k, w in enumerate(walked, 1):
-        print(f"| {k} | {w['case']} | {w['result']} | {w.get('agent', w['reason']) if w['result'] == 'accepted' else w['reason']} "
+        print(f"| {k} | {w['case']} | {w['result']} | {w['agent'] if w['result'] == 'accepted' else w['reason']} "
               f"| {w.get('usable_min', '')} | {'yes' if w.get('eeg2') else ('no' if 'eeg2' in w else '')} |")
     print(f"\nAccepted TIVA: {sorted(got['TIVA'])}\nAccepted volatile: {sorted(got['volatile'])}")
 

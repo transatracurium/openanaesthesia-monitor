@@ -53,4 +53,41 @@ Q1 "shared" means openibis's omissions do not explain the offset. Q3 showing no 
 
 ## Draw
 
-*To be added after this document is committed, by `analysis/connor_draw.py`.*
+Run 15 Dec 2026 at commit `5e60a12` (`python analysis/connor_draw.py`). Eligible 5867; excluded as already used 106; pool 5761; walked 21 in `default_rng(2029)` order.
+
+| Order | Case | Result | Agent or reason | Usable time (min) |
+|---|---|---|---|---|
+| 1 | 2591 | accepted | TIVA | 165 |
+| 2 | 2621 | accepted | TIVA | 202 |
+| 3 | 851 | accepted | volatile | 221 |
+| 4 | 13 | accepted | TIVA | 132 |
+| 5 | 3089 | accepted | TIVA | 282 |
+| 6 | 2103 | accepted | TIVA | 89 |
+| 7 | 3465 | accepted | volatile | 66 |
+| 8 | 2551 | accepted | TIVA | 215 |
+| 9 | 5231 | skipped | TIVA already full | 78 |
+| 10 | 88 | skipped | TIVA already full | 121 |
+| 11 | 739 | accepted | volatile | 154 |
+| 12 | 5653 | skipped | TIVA already full | 64 |
+| 13 | 2858 | skipped | TIVA already full | 304 |
+| 14 | 1907 | accepted | volatile | 123 |
+| 15 | 3780 | skipped | TIVA already full | 269 |
+| 16 | 3803 | skipped | TIVA already full | 161 |
+| 17 | 2526 | skipped | no BIS/EEG1_WAV in file | – |
+| 18 | 5807 | skipped | no BIS/EEG1_WAV in file | – |
+| 19 | 5157 | accepted | volatile | 103 |
+| 20 | 1658 | skipped | TIVA already full | 157 |
+| 21 | 4425 | accepted | volatile | 138 |
+
+**Accepted.** TIVA: 13, 2103, 2551, 2591, 2621, 3089. Volatile: 739, 851, 1907, 3465, 4425, 5157. All 12 have both EEG channels.
+
+Deviation: the first run of the script crashed while printing this table, after the draw had been saved; the printing bug was fixed and the table regenerated from the saved record. The draw itself is unchanged. No mixed/unclear case was met before both groups filled.
+
+## OAM outputs frozen before sending (15 Dec 2026)
+
+`python analysis/connor_oam_outputs.py`: OpenIBIS-R series for the 12 cases (case, time, value, valid flag, BSR), computed without pairing to BIS or any summary. Nothing in it has been looked at.
+
+- `results/connor/oam_openibis.csv` SHA-256: `1b522005518fbca4ad3dbf482fd440b323a7328a9ae44538dd2d3172b13ee183`
+- VitalDB `.vital` file SHA-256 per case: 13 `340fd710…`, 739 `3a5e2906…`, 851 `5b85be1b…`, 1907 `0b6c6faa…`, 2103 `15bbef2b…`, 2551 `0185d1ef…`, 2591 `4f7adb44…`, 2621 `f31a15e8…`, 3089 `38ec0203…`, 3465 `fc296833…`, 4425 `c78a77db…`, 5157 `817e1ef3…` (full values in the script output kept with the results).
+
+**Status:** waiting for Connor's preferred `.r2a` format (asked 15 Dec 2026). No file has been sent. OAM will not compute any outcome in this plan until his results are received.
