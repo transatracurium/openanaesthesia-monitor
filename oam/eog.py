@@ -10,8 +10,8 @@ can improve the signal, but nothing downstream may depend on it. The primary def
 blinks and eye movements is amplitude-based artefact rejection in the depth stage: they produce
 deflections roughly an order of magnitude larger than the EEG.
 
-PRINCIPLE (A. Humphreys, 13 Dec 2026): eye movements and EMG are never evidence of conscious
-state. EOG channels are used here only to CLEAN the EEG; nothing downstream sees the EOG.
+PRINCIPLE (A. Humphreys, 13 Dec 2026): eye movements are never evidence of conscious state, and
+nothing here feeds the stage (EMG presence may drive only a separate alert; clarified 15 Dec 2026). EOG channels are used here only to CLEAN the EEG; nothing downstream sees the EOG.
 A paralysed patient's eyes do not move, so the EOG is quiet and almost nothing is subtracted.
 
 Method (after Gratton, Coles & Donchin 1983, adapted to run continuously):

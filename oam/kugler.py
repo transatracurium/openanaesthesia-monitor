@@ -59,6 +59,10 @@ to clinicians as the primary output. Does not address awake patients under neuro
 
 REVISION 4 (13 Dec 2026; docs/validation/kugler_rev4_eeg_only.md) - revision 3 REJECTED:
 EMG and ocular activity must never be evidence of conscious state (decision A. Humphreys).
+CLARIFIED 15 Dec 2026 (A. Humphreys): the PRESENCE of EMG may be used as evidence of possible
+consciousness; its ABSENCE is never evidence of unconsciousness. It acts only through a separate
+"EMG present: possible responsiveness" alert, never through this stage, which stays EEG-only
+(nothing above 20 Hz changes it). Eye movements remain remove/withhold/invalidate only.
 The stage now uses only 0.5-15 Hz; ocular-type and very large slow activity is removed as
 artefact (window INVALID if > 50 % artefact); delta counts as depth only with an anaesthetic-type
 frontal alpha peak. EMG-invariance is a unit test. On 105 development cases awake valid results

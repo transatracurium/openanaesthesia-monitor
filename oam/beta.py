@@ -3,7 +3,8 @@
 """
 beta.py - cortical beta, separated from muscle (EMG), for the Kugler-type stage. RESEARCH USE ONLY.
 
-PRINCIPLE: EMG is never evidence of conscious state. Kugler's scheme uses beta (B2 "increasing
+PRINCIPLE: EMG never changes the depth stage. (Clarified 15 Dec 2026: EMG PRESENCE may raise a
+separate 'possible responsiveness' alert; its absence is never evidence of unconsciousness.) Kugler's scheme uses beta (B2 "increasing
 beta", C2 "abundant frontal beta", D0 "moderate beta"), but scalp beta overlaps EMG.
 
 APPROACH
