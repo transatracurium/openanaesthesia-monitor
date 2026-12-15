@@ -90,4 +90,15 @@ Deviation: the first run of the script crashed while printing this table, after 
 - `results/connor/oam_openibis.csv` SHA-256: `1b522005518fbca4ad3dbf482fd440b323a7328a9ae44538dd2d3172b13ee183`
 - VitalDB `.vital` file SHA-256 per case: 13 `340fd710…`, 739 `3a5e2906…`, 851 `5b85be1b…`, 1907 `0b6c6faa…`, 2103 `15bbef2b…`, 2551 `0185d1ef…`, 2591 `4f7adb44…`, 2621 `f31a15e8…`, 3089 `38ec0203…`, 3465 `fc296833…`, 4425 `c78a77db…`, 5157 `817e1ef3…` (full values in `results/connor/vital_sha256.json`).
 
-**Status:** waiting for Connor's preferred `.r2a` format (asked 15 Dec 2026). No file has been sent. OAM will not compute any outcome in this plan until his results are received.
+## Export (15 Dec 2026, before sending)
+
+Connor confirmed the format by email: the BIS Vista USB `.r2a`, two channels, int16. Layout as in his emulation paper (J Clin Monit Comput 2022;36:483–92, Table 3): no header, EEG1 and EEG2 interleaved, little-endian, 128 Hz, µV = counts × 1675.42688 / 32767.
+
+`python analysis/connor_export_r2a.py` wrote 32 files (35.6 h of EEG):
+- **Gaps:** VitalDB EEG has gaps, which the `.r2a` layout cannot hold. Each case is split into contiguous runs of finite EEG on both channels of at least 60 s (2–4 files per case), **never zero-filled**, because zeros would look like isoelectric EEG to the engine. Runs shorter than 60 s are dropped. `manifest.csv` gives each file's start time on the case clock. Detail added after the plan; it applies to every algorithm alike.
+- **Round trip:** every file was read back with Connor's reader logic; the error was at most half a step (0.0256 µV) for every unclipped sample.
+- **Clipping:** 692 samples in total (of about 33 million) lay beyond the int16 range (±1,675 µV, artefact) and were clipped, as a BIS Vista would.
+- Recorded BIS, SQI, SR and EMG are supplied per case as CSV on the same clock.
+- Package `OAM_Connor_12cases_r2a.zip` SHA-256: `6c91b2a8978dbf8c8ac3942cd070e60c21f2f5c717e3b4bbd1bd9b7c61253719`; per-file SHA-256 in `manifest.csv`.
+
+**Status:** package ready for the project lead to send. OAM will not compute any outcome in this plan until Connor's results are received.
