@@ -88,6 +88,6 @@ Deviation: the first run of the script crashed while printing this table, after 
 `python analysis/connor_oam_outputs.py`: OpenIBIS-R series for the 12 cases (case, time, value, valid flag, BSR), computed without pairing to BIS or any summary. Nothing in it has been looked at.
 
 - `results/connor/oam_openibis.csv` SHA-256: `1b522005518fbca4ad3dbf482fd440b323a7328a9ae44538dd2d3172b13ee183`
-- VitalDB `.vital` file SHA-256 per case: 13 `340fd710…`, 739 `3a5e2906…`, 851 `5b85be1b…`, 1907 `0b6c6faa…`, 2103 `15bbef2b…`, 2551 `0185d1ef…`, 2591 `4f7adb44…`, 2621 `f31a15e8…`, 3089 `38ec0203…`, 3465 `fc296833…`, 4425 `c78a77db…`, 5157 `817e1ef3…` (full values in the script output kept with the results).
+- VitalDB `.vital` file SHA-256 per case: 13 `340fd710…`, 739 `3a5e2906…`, 851 `5b85be1b…`, 1907 `0b6c6faa…`, 2103 `15bbef2b…`, 2551 `0185d1ef…`, 2591 `4f7adb44…`, 2621 `f31a15e8…`, 3089 `38ec0203…`, 3465 `fc296833…`, 4425 `c78a77db…`, 5157 `817e1ef3…` (full values in `results/connor/vital_sha256.json`).
 
 **Status:** waiting for Connor's preferred `.r2a` format (asked 15 Dec 2026). No file has been sent. OAM will not compute any outcome in this plan until his results are received.
