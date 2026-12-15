@@ -9,7 +9,7 @@ dashboard.py - live display (PyQt6 + pyqtgraph). RESEARCH USE ONLY.
         # plays a VitalDB case's recorded EEG; the recorded BIS is drawn grey for comparison
 
 Layout (OAM specification section 14, for the modules that exist so far): per derivation a
-tile led by the OAM Kugler-type stage (research display only, paused 14 Dec 2026; the notice in
+tile led by the OAM Kugler-type stage (intended primary output, currently non-functional; research display only; the notice in
 oam.kugler.RESEARCH_NOTICE is drawn with it) with OpenIBIS-R, BSR,
 SEF95 and SQI beneath it; a Kugler stage trend; a DSA with the 30-47 Hz band marked; an
 OpenIBIS-R/BSR trend; and the raw EEG. Buttons mark events. Invalid values are shown greyed and
@@ -157,7 +157,7 @@ def main(argv=None):
         col.addWidget(dsa_plot, 3)
 
         ref_txt = "; recorded BIS grey" if "BIS/BIS" in buf.snapshot()["reference"] else ""
-        trend = pg.PlotWidget(title=f"OpenIBIS-R (secondary, black) and BSR % (red){ref_txt}; invalid values not drawn")
+        trend = pg.PlotWidget(title=f"OpenIBIS-R (open BIS-type index, black) and BSR % (red){ref_txt}; invalid values not drawn")
         trend.setYRange(0, 100)
         c_ref = trend.plot(pen=pg.mkPen((150, 150, 150), width=2))
         c_idx = trend.plot(pen=pg.mkPen("k", width=2))

@@ -62,7 +62,7 @@ def render(snap, path, title="OpenAnaesthesia Monitor - RESEARCH USE ONLY"):
         tr = snap["trend"][n]
         if tr.size:
             ok = tr[:, 3] > 0
-            ax.plot(tr[:, 0] / 60, np.where(ok, tr[:, 1], np.nan), "k", lw=1, label="OpenIBIS-R (secondary)")
+            ax.plot(tr[:, 0] / 60, np.where(ok, tr[:, 1], np.nan), "k", lw=1, label="OpenIBIS-R (open BIS-type index)")
             ax.plot(tr[:, 0] / 60, tr[:, 2], color="tab:red", lw=0.8, label="BSR %")
             ax.legend(fontsize=7, loc="upper right")
         ax.set_ylim(0, 100); ax.set_xlabel("minutes"); ax.set_title("trend (invalid values not drawn)", fontsize=9)

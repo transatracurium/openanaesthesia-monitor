@@ -3,12 +3,17 @@
 """
 kugler.py - OAM rule-based Kugler-type EEG stage (A0 ... F).
 
-RESEARCH_NOTICE: Research display only. Not a measure of depth of anaesthesia or conscious state. Reads light through most of anaesthesia on the BIS sensor (14 Dec 2026).
+RESEARCH_NOTICE: Intended primary output of the finished monitor; currently NON-FUNCTIONAL. Research
+display only: not a measure of depth of anaesthesia or conscious state. Reads light through most of
+anaesthesia on the BIS sensor (14 Dec 2026).
 The absolute-amplitude Kugler-type stage is PAUSED (decision: A. Humphreys, 14 Dec 2026). The code
 still runs, and the stage still leads the display layout, so that recordings can be inspected.
 
-History: made OAM's primary depth output on 13 Dec 2026, with OpenIBIS-R secondary. Enabled by
-default. NOT validated (see revision 2 below).
+Role (decision: A. Humphreys, 15 Dec 2026): a Kugler-type stage remains the INTENDED PRIMARY depth
+output of the finished monitor. The current scheme is non-functional; a replacement is being
+designed (plans/depth-stage-relative-scheme-brief.md). OpenIBIS-R, the open BIS-type index, is a
+core output alongside it because BIS is the current standard of care. Enabled by default. NOT
+validated (see revision 2 below).
 
 LABEL: "OAM Kugler-type stage". This is NOT Narcotrend and NOT a validated classifier.
 Narcotrend's automated staging is proprietary (multivariate discriminant functions trained
@@ -131,8 +136,9 @@ LABELS = ("flat", "artefact", "delta", "theta_high", "theta_mid", "theta_low", "
 CONTEXT_S = 10.0                                   # context for the ocular-artefact test
 _EYE_B, _EYE_A = _sig.butter(2, [0.5, 3.5], "bandpass", fs=FS)
 
-RESEARCH_NOTICE = ("Research display only. Not a measure of depth of anaesthesia or conscious state. "
-                   "Reads light through most of anaesthesia on the BIS sensor (14 Dec 2026).")
+RESEARCH_NOTICE = ("Intended primary output of the finished monitor; currently NON-FUNCTIONAL. Research display only: "
+                   "not a measure of depth of anaesthesia or conscious state. Reads light through most of "
+                   "anaesthesia on the BIS sensor (14 Dec 2026).")
 
 STAGES = ("A0", "A1", "A2", "B0", "B1", "B2", "C0", "C1", "C2", "D0", "D1", "D2", "E", "F")
 
