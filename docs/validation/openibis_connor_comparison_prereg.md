@@ -101,4 +101,4 @@ Connor confirmed the format by email: the BIS Vista USB `.r2a`, two channels, in
 - Recorded BIS, SQI, SR and EMG are supplied per case as CSV on the same clock.
 - Package `OAM_Connor_12cases_r2a.zip` SHA-256: `6c91b2a8978dbf8c8ac3942cd070e60c21f2f5c717e3b4bbd1bd9b7c61253719`; per-file SHA-256 in `manifest.csv`.
 
-**Status:** package ready for the project lead to send. OAM will not compute any outcome in this plan until Connor's results are received.
+**Status:** sent to Connor by the project lead on 16 Dec 2026 (reply with the package attached). Awaiting his results; he warned it may take some time. OAM will not compute any outcome in this plan until Connor's results are received.
