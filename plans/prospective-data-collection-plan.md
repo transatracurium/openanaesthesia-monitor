@@ -1,6 +1,6 @@
 # Open Anaesthesia Monitor: plan for collecting prospective data
 
-*Draft v0.4, 14 Dec 2026 (v0.3 1 Dec 2026; status updated 7 Dec 2026; governance section added 10 Dec 2026; EEG montage section added 13 Dec, revised 14 Dec, and revised again 14 Dec 2026 after the depth-stage checks). Working title: **OAM-DATA**. This is not regulatory advice. Confirm the design with the sponsor, a statistician and the MHRA. "Open nociception index" replaced the working name "openNOL" on 7 Dec 2026 (NOL is Medasense's trademark).*
+*Draft v0.5, 16 Dec 2026 (Narcotrend comparator added, §3b); v0.4 14 Dec 2026 (v0.3 1 Dec 2026; status updated 7 Dec 2026; governance section added 10 Dec 2026; EEG montage section added 13 Dec, revised 14 Dec, and revised again 14 Dec 2026 after the depth-stage checks). Working title: **OAM-DATA**. This is not regulatory advice. Confirm the design with the sponsor, a statistician and the MHRA. "Open nociception index" replaced the working name "openNOL" on 7 Dec 2026 (NOL is Medasense's trademark).*
 
 ## Status log
 | Date | Action | Outcome |
@@ -9,12 +9,14 @@
 | 13 Dec 2026 | Montage proposal: frontal EEG + EOG core, occipital optional; vertical EOG to use a dedicated supraorbital electrode | Superseded 14 Dec |
 | 14 Dec 2026 | **Montage decision (Alice): no extra electrodes may be necessary.** Core = frontal EEG pair only; EOG and occipital electrodes are optional extras (§3a) | OAM must work, and pass its safety tests, on the frontal pair alone |
 | 14 Dec 2026 | **Depth-stage decision (Alice, option C):** the absolute-amplitude Kugler-type stage is paused after three failed checks (`plans/depth-stage-decision-pause-and-redesign.md`). §3a revised: the optional subset now records what any frontal scheme needs and no open dataset has | Optional subset becomes essential for development, not just "what electrodes add". Still optional for the device |
+| 16 Dec 2026 | **Narcotrend comparator approved (Alice).** Part of the "Narcotrend-equivalent" interim milestone (`plans/depth-stage-decision-narcotrend-equivalent.md`) | §3b added. Preferred route: replay recorded EEG into a loaned Narcotrend after surgery, so no extra electrodes on the patient |
 
 ## 1. Purpose
 Build an openly licensed, UK, multi-site dataset of synchronised raw intraoperative signals alongside **reference BIS and NOL values** and clinical event labels. It would let us:
 - validate **openibis** against BIS on UK patients;
 - train and calibrate the **open nociception index** against the reference NOL index. No open dataset found so far supports this;
 - develop and validate an **OAM depth stage** on frontal EEG alone. The first, absolute-amplitude design was paused on 14 Dec 2026: on the BIS sensor, anaesthetic slow waves are far smaller than Kugler's criteria, and awake eye movements are larger. **No open dataset records the target montage under anaesthesia together with labelled eye movements and a responsiveness reference.** The optional subset (§3a) is designed to supply them;
+- measure, for the first time, how the OAM depth stage agrees with the **Narcotrend**, the commercial implementation of Kugler staging, on the same EEG (§3b);
 - share the dataset (VitalDB format) so others can check our work. The release model and licence are still to be decided; see §11.
 
 ## 2. Central design decision: record only, using marked devices
@@ -75,6 +77,23 @@ Any frontal scheme therefore has to be developed on **the montage it will run on
 - **EOG subtraction** (`oam/eog.py`) may be used when EOG electrodes are fitted, but **no step may depend on it**. Use bipolar eye signals (above minus below the eye, left minus right), never Fp1 as the above-eye electrode, and learn only from eye-movement events.
 - Have a **clinical neurophysiologist** review the positions, and the coexistence with the BIS sensor, before they go into the protocol.
 
+## 3b. Narcotrend comparator (added 16 Dec 2026)
+**Purpose.** Compare the OAM Kugler-type stage with the Narcotrend's stage on the same patients, alongside BIS and, in the isolated forearm subset, a responsiveness reference. No study has compared an open Kugler-type stager with the Narcotrend; the isolated forearm results would show where both fail.
+
+**Preferred route: offline replay (no patient contact).** Record the BIS-sensor EEG as usual and, after surgery, replay it as an analogue signal into a loaned Narcotrend (MT MonitorTechnik, e.g. Narcotrend-Compact M), logging its stage, index and artefact messages. Reasons:
+- The Narcotrend needs its own forehead electrodes, at least 8 cm apart plus a reference (Schultz 2004). With the BIS strip, and the montage subset where fitted, there may not be room, and Alice's rule is that no extra electrode should be necessary.
+- Nothing extra touches the patient, so the comparator does not change the study's risk or regulatory position.
+- Replay has been done before: Schneider et al. (Anesthesiology 2004) replayed BIS-monitor EEG into a Narcotrend through a digital-to-analogue converter; in one volunteer, replayed values were within 5 points of live values 75% of the time and differed by more than 10 points 8% of the time. Our replay set-up needs the same check (§3b validation).
+- The same set-up can replay Schuller's awake-paralysed recordings (January list), if he agrees.
+
+**Caveats.** Replay uses the BIS sensor's derivation and 128 Hz sampling, not the Narcotrend's own electrodes; the Narcotrend's per-patient plausibility limits may behave differently on replayed EEG; replaying for research may fall outside the Narcotrend's intended purpose, which matters for bench work only (no patient), but confirm with MT MonitorTechnik and the sponsor. Using a loaned device may come with terms on publication or reverse engineering: legal review before signing (UK CDPA s.50BA permits a lawful user to observe, study and test a program's behaviour, and s.296A makes contract terms that prevent this void; not legal advice).
+
+**Validation of the replay set-up.** In a few pilot patients where the neurophysiologist confirms there is room, record a live Narcotrend alongside and compare live with replayed output, as Schneider did. If live recording is never feasible, report the replay as unvalidated against live use.
+
+**Alternative: live Narcotrend in a subset.** A marked device used within its intended purpose, so in principle within §2. Only if electrode space allows (neurophysiologist to decide), and never in all patients.
+
+**Analysis (to be pre-registered with the statistician).** Agreement between the OAM stage and the Narcotrend stage (exact and within one substage, weighted kappa), by period and agent; and, in the isolated forearm subset, each monitor's reading at verified responses.
+
 ## 4. Labels and annotations
 - **Timestamped events** on a tablet, for example induction, loss of response, laryngoscopy and intubation, skin incision, major surgical stimuli, extubation and eye opening. In the subset, each step of the scripted eye-movement calibration (§3a).
 - **Drug boluses:** opioids, ketamine, vasoactive drugs, local or regional anaesthetic blocks, **neuromuscular blocking drugs and reversal** (needed to test any index against paralysis). Hand-given hypnotic boluses must be time-stamped: their absence made the "drug-free awake" interval uncertain in VitalDB.
@@ -98,7 +117,7 @@ Any frontal scheme therefore has to be developed on **the montage it will run on
 
 ## 7. Approvals route
 1. Confirm the sponsor. This is still a blocker.
-2. Get a written view from the MHRA, or from the sponsor's regulatory lead, that OAM-DATA is **not** a device clinical investigation. *(MHRA enquiry sent 7 Dec 2026; awaiting reply.)* A marked EEG amplifier and EOG electrodes in a subset, and the scripted eye-movement calibration, should not change this, provided the amplifier is used within its intended purpose. Mention them in any follow-up to the MHRA.
+2. Get a written view from the MHRA, or from the sponsor's regulatory lead, that OAM-DATA is **not** a device clinical investigation. *(MHRA enquiry sent 7 Dec 2026; awaiting reply.)* A marked EEG amplifier and EOG electrodes in a subset, and the scripted eye-movement calibration, should not change this, provided the amplifier is used within its intended purpose. Nor should offline replay into a Narcotrend (§3b), which involves no patient. Mention them in any follow-up to the MHRA.
 3. Submit an **IRAS non-CTIMP application** for REC review + HRA/HCRW approval, with NHS R&D in Scotland and Northern Ireland.
 4. Arrange local capacity and capability sign-off, and clinical engineering approval for the recording set-up, at each site.
 
@@ -107,7 +126,7 @@ This would be the project's **first IRAS application**. It's lower risk and buil
 ## 8. Indicative timeline
 | When | Milestone |
 |---|---|
-| Dec 2026 – Feb 2027 | Agree sponsor; MHRA/regulatory opinion; approach Medasense/Medtronic about raw data export and equipment loan; **choose the marked EEG amplifier and agree the montage subset with a clinical neurophysiologist**; consult a statistician; **recruit patient and public involvement (PPI) members** |
+| Dec 2026 – Feb 2027 | Agree sponsor; MHRA/regulatory opinion; approach Medasense/Medtronic about raw data export and equipment loan; **choose the marked EEG amplifier and agree the montage subset with a clinical neurophysiologist**; consult a statistician; **ask MT MonitorTechnik about a Narcotrend loan for replay (§3b)**; **recruit patient and public involvement (PPI) members** |
 | Feb – Apr 2027 | Protocol, PIS/consent form, DPIA, data management plan, data release policy (with PPI input); IRAS submission |
 | Apr – Jul 2027 | REC, HRA and devolved approvals; site set-up; VitalRecorder bench testing, including amplifier synchronisation; **publish the governance pack (§11) before the first patient** |
 | Q3 2027 | Pilot (about 30 cases) and pipeline review |
@@ -118,6 +137,7 @@ This would be the project's **first IRAS application**. It's lower risk and buil
 - PMD-200 loan or purchase.
 - **A marked EEG amplifier, electrodes and set-up time for the montage subset** (no longer only optional in budget terms: depth-stage development depends on it).
 - Quantitative neuromuscular monitors where sites lack them.
+- Narcotrend loan, and a calibrated digital-to-analogue replay set-up (§3b).
 - Recording laptops and data cables.
 - Research nurse or fellow time for annotation, the eye-movement calibration, and PACU follow-up.
 - Data curation and repository hosting.
