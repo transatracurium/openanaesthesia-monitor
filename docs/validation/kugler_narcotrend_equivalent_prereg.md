@@ -138,4 +138,6 @@ Run 16 Dec 2026 at commit `d0d0f14` (`python analysis/ne_draw.py`). Eligible 586
 
 **Note on selection (not a deviation).** Most TIVA skips were for too little usable EEG before the pumps started, i.e. the recording began after induction. Accepted TIVA cases are therefore those whose recording started while the patient was awake; this may differ from VitalDB TIVA cases in general (for example in how the sensor was applied). It applies equally to the candidate and the comparators.
 
-**Next:** write and commit `analysis/ne_eval.py` before it is run on any of these cases.
+## Scoring script (committed before any drawn case was scored)
+
+`analysis/ne_eval.py`, tested on synthetic data only. Where the plan is silent it fixes, before scoring: a usable result also needs revision 3's own valid flag (as `run_case()`); "last 120 s" means usable results within 120 s of the last usable result in the period; a case value is the median of non-missing ranks; in E1 a constant stage over an evaluable window counts as ρ = 0; E2 criteria compare the candidate's Pk on its own cases with the paired difference from BIS on cases that both have. Run once, next.
