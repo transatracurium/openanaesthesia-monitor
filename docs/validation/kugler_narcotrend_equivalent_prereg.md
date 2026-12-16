@@ -118,4 +118,24 @@ Any of E1, E2a, E2b or S not met. A pass on the primary reading with a failure o
 
 ## Draw
 
-*Not yet run.*
+Run 16 Dec 2026 at commit `d0d0f14` (`python analysis/ne_draw.py`). Eligible 5867; excluded as already used 127 (over-exclusion from the local cache and documents, as intended); pool 5740; walked 267 in `default_rng(2030)` order. Both groups filled; the 800-case limit was not reached. The full walk, case by case, is in `kugler_narcotrend_equivalent_draw.md`.
+
+| Skipped, reason | Cases |
+|---|---|
+| volatile already full | 75 |
+| too little usable awake | 42 |
+| too little usable emergence | 28 |
+| too little usable awake, emergence | 22 |
+| infusion start not in record | 11 |
+| no BIS/EEG1_WAV in file | 10 |
+| mixed/unclear | 7 |
+| too little usable awake, induction | 7 |
+| other combinations of too little usable awake, induction or maintenance | 5 |
+
+**Accepted TIVA (40):** 316, 360, 369, 711, 1046, 1120, 1249, 1365, 1579, 1585, 2072, 2079, 2105, 2296, 2603, 3117, 3488, 3514, 3873, 3883, 3904, 4372, 4387, 4406, 4526, 4880, 4886, 5132, 5197, 5317, 5631, 5667, 5691, 5726, 5790, 5829, 5913, 6042, 6119, 6296.
+
+**Accepted volatile (20):** 1110, 1732, 2013, 2370, 2561, 3247, 3459, 3758, 3977, 4059, 4100, 4114, 4130, 4743, 4813, 4963, 5080, 5582, 5836, 5875.
+
+**Note on selection (not a deviation).** Most TIVA skips were for too little usable EEG before the pumps started, i.e. the recording began after induction. Accepted TIVA cases are therefore those whose recording started while the patient was awake; this may differ from VitalDB TIVA cases in general (for example in how the sensor was applied). It applies equally to the candidate and the comparators.
+
+**Next:** write and commit `analysis/ne_eval.py` before it is run on any of these cases.
