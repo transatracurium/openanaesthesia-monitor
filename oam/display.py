@@ -14,7 +14,7 @@ import threading
 from collections import deque
 import numpy as np
 from .dsa import DsaEngine
-from .kugler import STAGES
+from .kugler_research import STAGES
 
 STAGE_ORD = {s: i for i, s in enumerate(STAGES)}     # A0 = 0 ... F = 13; "?" -> NaN
 

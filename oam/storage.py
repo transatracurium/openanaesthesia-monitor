@@ -29,7 +29,7 @@ class SQLiteStore:
         CREATE INDEX IF NOT EXISTS ix_openibis ON openibis(derivation, epoch);
         CREATE TABLE IF NOT EXISTS metrics(
             derivation TEXT, t_wall REAL, {', '.join(c + ' REAL' for c in _METRIC_COLS)},
-            kugler_stage TEXT, kugler_valid REAL);
+            kugler_stage TEXT, kugler_valid REAL, kugler_alert REAL);
         CREATE TABLE IF NOT EXISTS events(t_stream_s REAL, t_wall REAL, code TEXT, text TEXT);
         CREATE TABLE IF NOT EXISTS quality(t_stream_s REAL, t_wall REAL, kind TEXT, detail TEXT);
         """)
@@ -50,7 +50,8 @@ class SQLiteStore:
         r = m.row()
         self._pend["metrics"].append((derivation, time.time(), *[float(r[c]) for c in _METRIC_COLS],
                                       k.stage if k is not None else None,
-                                      float(k.valid) if k is not None else 0.0))
+                                      float(k.valid) if k is not None else 0.0,
+                                      float(getattr(k, "alert", False)) if k is not None else 0.0))
         self._maybe()
 
     def add_event(self, t_stream_s, code, text=""):
@@ -65,7 +66,7 @@ class SQLiteStore:
 
     def flush(self):
         q = {"openibis": f"INSERT INTO openibis VALUES({','.join('?' * (2 + len(_EPOCH_COLS)))})",
-             "metrics": f"INSERT INTO metrics VALUES({','.join('?' * (4 + len(_METRIC_COLS)))})",
+             "metrics": f"INSERT INTO metrics VALUES({','.join('?' * (5 + len(_METRIC_COLS)))})",
              "events": "INSERT INTO events VALUES(?,?,?,?)", "quality": "INSERT INTO quality VALUES(?,?,?,?)"}
         for t, rows in self._pend.items():
             if rows:

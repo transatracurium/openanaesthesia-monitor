@@ -12,7 +12,7 @@ import argparse
 import textwrap
 import numpy as np
 from .display import DisplayBuffer, colour_lut, DSA_DB_RANGE
-from .kugler import RESEARCH_NOTICE, STAGES
+from .kugler_research import RESEARCH_NOTICE, STAGES, WITHHELD, ALERT_TEXT
 
 
 def render(snap, path, title="OpenAnaesthesia Monitor - RESEARCH USE ONLY"):
@@ -31,7 +31,10 @@ def render(snap, path, title="OpenAnaesthesia Monitor - RESEARCH USE ONLY"):
         mm, kk = (mk[0], mk[1]) if mk else (None, None)
         ax = fig.add_subplot(gs[0, j]); ax.axis("off")
         if kk is not None and kk.valid:
-            ax.text(0, 0.72, f"{n}   Kugler-type stage {kk.stage}", fontsize=18, fontweight="bold")
+            st_txt = "depth withheld" if kk.stage == WITHHELD else kk.stage
+            ax.text(0, 0.72, f"{n}   Kugler-type stage {st_txt}", fontsize=18, fontweight="bold")
+            if getattr(kk, "alert", False):
+                ax.text(0.62, 0.72, ALERT_TEXT, fontsize=11, fontweight="bold", color="darkred")
         else:
             ax.text(0, 0.72, f"{n}   Kugler-type stage --  (INVALID)", fontsize=18, fontweight="bold", color="grey")
         oi = f"OpenIBIS-R {r.depth:5.1f}" if r is not None and r.valid else "OpenIBIS-R -- (invalid)"

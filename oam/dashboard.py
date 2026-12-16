@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from .display import DisplayBuffer, colour_lut, DSA_DB_RANGE
-from .kugler import RESEARCH_NOTICE, STAGES
+from .kugler_research import RESEARCH_NOTICE, STAGES, WITHHELD, ALERT_TEXT
 from .pipeline import Monitor, Derivation, EVENT_CODES
 from .sources import BrainFlowSource, SyntheticSource, VitalDBSource
 from .storage import SQLiteStore, make_recorder
@@ -192,7 +192,9 @@ def main(argv=None):
             mk = s.get("metrics", {}).get(n)
             mm, kk = (mk[0], mk[1]) if mk else (None, None)
             if kk is not None and kk.valid:
-                p["tile"].setText(f"{n}   Kugler-type stage {kk.stage}")
+                st_txt = "depth withheld" if kk.stage == WITHHELD else kk.stage
+                al = f"   [{ALERT_TEXT}]" if getattr(kk, "alert", False) else ""
+                p["tile"].setText(f"{n}   Kugler-type stage {st_txt}{al}")
                 p["tile"].setStyleSheet("font-size:36px;font-weight:bold;color:black;")
             else:
                 p["tile"].setText(f"{n}   Kugler-type stage --   INVALID")

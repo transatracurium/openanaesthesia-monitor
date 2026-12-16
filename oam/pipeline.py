@@ -5,9 +5,10 @@
 Per derivation: OpenIBIS-R (depth; uses its own simplified BSR internally, as Connor's
 published code does), OpenBSR (the reported BSR; Connor 2025), EegMetrics (band powers, SEF90/95, alpha/delta ratio,
 OAM SQI), EmgMeter (70-110 Hz, from the board-rate signal when fs >= 250 Hz) and the OAM
-Kugler-type stager - research display only and paused (14 Dec 2026): not a measure of depth of
-anaesthesia or conscious state; it reads light through most of anaesthesia on the BIS sensor.
-Still enabled by default so recordings can be inspected (see oam.kugler). If EOG channels are given, each derivation is
+Kugler-type stage for the RESEARCH display (16 Dec 2026: revision 3 with EMG and eye epochs set aside,
+plus a separate "EMG present: possible responsiveness" alert; oam.kugler_research). Currently
+non-functional: not a measure of depth of anaesthesia or conscious state; it failed its pre-registered
+test. Still enabled by default so recordings can be inspected. If EOG channels are given, each derivation is
 first cleaned of ocular artefact by regression (oam.eog); EOG is never used as evidence of state.
 
 PROVISIONAL OAM POLICIES (not from the paper - for the Algorithm Governance Board to review):
@@ -24,7 +25,7 @@ from . import __version__
 from .gaps import fill_gaps, detect_step
 from .openibis import OpenIBIS, FS as FS_ALG
 from .eegmetrics import EegMetrics, EmgMeter
-from .kugler import KuglerStager
+from .kugler_research import ResearchKuglerStager as KuglerStager  # research display (16 Dec 2026)
 from .eog import EogRegressor, bipolar_eog
 from .openbsr import OpenBSR
 from .resample import StreamResampler

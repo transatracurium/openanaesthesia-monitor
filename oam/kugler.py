@@ -3,6 +3,10 @@
 """
 kugler.py - OAM rule-based Kugler-type EEG stage (A0 ... F).
 
+16 Dec 2026: REVISION 4 BELOW IS NO LONGER USED BY THE MONITOR. The research display now uses
+revision 3 with its EMG and eye epochs set aside plus a separate EMG alert (oam/kugler_research.py,
+oam/kugler_rev3.py). This module is kept for its tests and history.
+
 RESEARCH_NOTICE: Intended primary output of the finished monitor; currently NON-FUNCTIONAL. Research
 display only: not a measure of depth of anaesthesia or conscious state. Reads light through most of
 anaesthesia on the BIS sensor (14 Dec 2026).
