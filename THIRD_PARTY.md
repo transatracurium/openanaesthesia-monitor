@@ -17,7 +17,7 @@
 | pyqtgraph, matplotlib | Plotting. | MIT / matplotlib licence (BSD-style). |
 | NumPy, SciPy | Numerics, filtering, resampling. | BSD-3-Clause |
 | pyEDFlib | Optional EDF+ recording. | BSD-3-Clause |
-| Shimmer3R GSR+ (Consensys GSR development kit; Shimmer Research Ltd) | Planned alpha-2 input for skin conductance and PPG (open nociception index work). **Closed hardware, bought off the shelf**; chosen on 7 Dec 2026 so that alpha prototypes use no home-built electronics. OAM will record its raw samples, calibration parameters, model and firmware version, and will use its own detectors, not Shimmer's derived values (PHIL-001, 003, 004, 010). | Hardware designs not found published. Shimmer3R firmware source is published at https://github.com/ShimmerResearch/shimmer3r-firmware under a BSD-style licence with a **non-commercial clause**, so it is source-available, not open source. Vendor confirmed on 11 Dec 2026: Classic Bluetooth SPP (RFCOMM) and BLE 5.4; raw 12-bit GSR counts streamed with the active range; no per-unit GSR or PPG calibration; not a medical device. GSR **noise floor** and **sustained GSR + PPG throughput** are still **unconfirmed** (follow-up sent 11 Dec 2026). See "Closed-hardware input" below. |
+| Shimmer3R GSR+ (Consensys GSR development kit; Shimmer Research Ltd) | Planned alpha-2 input for skin conductance and PPG (open nociception index work). **Closed hardware, bought off the shelf**; chosen on 7 Dec 2026 so that alpha prototypes use no home-built electronics. OAM will record its raw samples, calibration parameters, model and firmware version, and will use its own detectors, not Shimmer's derived values (PHIL-001, 003, 004, 010). | Hardware designs not found published. Shimmer3R firmware source is published at https://github.com/ShimmerResearch/shimmer3r-firmware under a BSD-style licence with a **non-commercial clause**, so it is source-available, not open source. Vendor confirmed on 11 Dec 2026: Classic Bluetooth SPP (RFCOMM) and BLE 5.4; raw 12-bit GSR counts streamed with the active range; no per-unit GSR or PPG calibration; not a medical device. Shimmer publishes **no GSR noise figure**, and has **not tested sustained GSR + PPG streaming to a Linux host** (16 Dec 2026); OAM will measure both on arrival. See "Closed-hardware input" below. |
 | pyshimmer (https://github.com/seemoo-lab/pyshimmer) | Candidate Python interface to the Shimmer. **Not a dependency yet.** | GPL-3.0-or-later (LICENSE file is GPL-3.0; source headers say "either version 3 of the License, or (at your option) any later version"), so compatible with OAM. Shimmer3R support (hardware revision class, Shimmer3R inquiry command) is on the main branch (checked at commit 9b07209, 15 Oct 2026) but appears in the changelog only under "Next Release", not in v1.0.0. Pin a commit if used. A draft BrainFlow pull request adds a Shimmer3 board over Bluetooth SPP; it is not merged. |
 
 Known differences from galadriana/openibis, noted when it was read (verify in the files themselves): the MATLAB constant written `43-1` where the paper has 43.1; the Python takes the mid-band mean over frequency bins where the paper's listing takes it over epochs; and the Python uses `trim_mean(x, 0.5)`, which is not MATLAB's `trimmean(x, 50)`. Do not use that repository as a test oracle for this port without resolving these.
@@ -54,14 +54,27 @@ Shimmer answered questions sent on 7 Dec 2026. Points that affect OAM:
 - **Intended use.** Research instrument; not a medical device and not for clinical or diagnostic use. Research with healthy volunteers under ethics approval is within its intended use. OAM will use it for volunteer work only.
 - **Safety.** Shimmer states that GSR electrodes must not be attached to a participant while the unit is docked or connected by USB-C. OAM protocols must require battery-only operation while electrodes are attached.
 
+### Technical answers (Shimmer technical team, 16 Dec 2026)
+
+- **Noise.** Shimmer does not publish an RMS noise figure for any GSR range; the specification covers only accuracy (±3% from 1.5 to 45 µS, ±10% over the full range) and bandwidth (DC–15.9 Hz). Shimmer confirms that a 0.02 µS fluctuation is under one count on range 0 (cannot be resolved), and about 4, 14 and 45 counts on ranges 1, 2 and 3. On ranges 1–3 the noise floor, not resolution, is the limit. Shimmer suggests measuring it with a fixed resistor on a manually set range.
+- **Streaming to Linux.** GSR + PPG at about 128 Hz for an hour or more to a Linux (BlueZ) host has not been tested; Shimmer's long-duration streaming tests run on Windows, and Linux testing is in progress. Shimmer says 128 Hz with these two channels is well within the link's capacity.
+- **Bluetooth module firmware.** New Shimmer3R units ship with the Ezurio Vela IF820 on module firmware v1.4.16.16.
+- **Dropped packets.** The device has no dropped-packet counter that the host can read. Gaps must be found from packet timestamps.
+- **Timestamp.** A 3-byte counter on a 32,768 Hz clock, so it wraps every 512 s (2^24 / 32,768). Gaps longer than 512 s must be checked against the host clock. The timestamp marks when the sample was taken, not when the packet arrived; packets can arrive in bursts.
+- **CRC.** Shimmer recommends enabling the packet CRC so the host can detect corrupted packets.
+
 ### Consequences for OAM
 
 - Store the range bits with every sample (mask the value with `0x3FFF`; it is 12-bit). Mask a window of at least 80 ms plus the step after each range change, or fix the range for a session, so that range switches are not counted as fluctuations.
 - Flag samples on range 0 as unable to resolve 0.02 µS fluctuations.
 - Proposed change to the open nociception index spec: replace the resolution requirement with "quantisation step ≤ 0.005 µS and measured noise SD ≤ 0.002 µS", so that 0.02 µS is at least 10 × noise.
-- Before any recording: bench-test noise and accuracy with fixed reference resistors on each range (GSR+ User Guide section 8.1), and run a 1-hour streaming test with GSR and PPG enabled, logging packet loss.
+- Enable the packet CRC; discard and count packets that fail it.
+- Unwrap the 24-bit timestamp on the host, check gaps longer than 512 s against the host's monotonic clock, and align signals by the device timestamp, never by arrival time.
+- Count gaps and CRC failures in OAM's own code, since the device exposes no counter, and store them with each recording.
+- Record the IF820 module firmware version, with the device firmware version, in each recording's metadata.
+- Before any recording, as acceptance tests (Shimmer has neither figure): (1) noise and accuracy with fixed reference resistors on each range, range set manually, at least 5 minutes per resistor (GSR+ User Guide section 8.1); (2) GSR + PPG at about 128 Hz, CRC on, SD logging off, streamed for at least 1 hour to the CM5 over Bluetooth Classic, reporting gaps, CRC failures and the longest delay between sampling and arrival.
 
-Still to confirm with the vendor (with Shimmer's technical team as of 14 Dec 2026): noise floor per range; sustained GSR + PPG throughput to a Linux host, shipped Bluetooth module firmware version, and whether the dropped-packet count is readable by the host. Resolved 14 Dec 2026: Shimmer places no restrictions on use of its APIs (see above).
+Vendor questions resolved: Shimmer places no restrictions on use of its APIs (14 Dec 2026); noise, Linux streaming, module firmware, dropped-packet counter and timestamp behaviour answered by Shimmer's technical team (16 Dec 2026). Noise per range and sustained Linux streaming remain to be measured by OAM.
 
 ## Check of galadriana/openibis (20 Nov 2026, commit 6b83624)
 
