@@ -141,3 +141,7 @@ Run 16 Dec 2026 at commit `d0d0f14` (`python analysis/ne_draw.py`). Eligible 586
 ## Scoring script (committed before any drawn case was scored)
 
 `analysis/ne_eval.py`, tested on synthetic data only. Where the plan is silent it fixes, before scoring: a usable result also needs revision 3's own valid flag (as `run_case()`); "last 120 s" means usable results within 120 s of the last usable result in the period; a case value is the median of non-missing ranks; in E1 a constant stage over an evaluable window counts as ρ = 0; E2 criteria compare the candidate's Pk on its own cases with the paired difference from BIS on cases that both have. Run once, next.
+
+## Status
+
+Scored once on 16 Dec 2026 (1,202 s, exit 0). **Milestone not met:** E2a and E2b met; E1 and S not met. Results: `kugler_narcotrend_equivalent_results.md`. The 60 cases are spent.
