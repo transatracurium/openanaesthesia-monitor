@@ -29,6 +29,7 @@ Two earlier pre-registered tests found that OpenIBIS-R reads higher relative to 
 - For H3: the split of component 2 into its numerator (40–47 Hz power) and denominator (0.5–47 Hz power) at matched BIS, as in `vitaldb_spectra_by_agent.md`.
 - Proportion of paired time with OpenIBIS-R 40–60 while OpenBSR > 0, and while OpenBSR ≥ 5%, by agent (cf. Aydin et al. 2026; Ebensperger et al. 2026).
 - Per-case difference against mean propofol Ce (TIVA) and mean MAC (volatile), Spearman.
+- **Neuromuscular block (added 31 Dec 2026 at Connor's suggestion, before freezing):** total rocuronium and vecuronium from VitalDB's clinical table (`intraop_rocu`, `intraop_vecu`), per kg and per hour of surgery, by agent; and the per-case difference against rocuronium mg/kg/h within each agent, Spearman. VitalDB records totals only (no timing, no train-of-four), so this is a crude proxy for block during the recording. Background: in the 12 Connor cases every case had rocuronium, at similar doses under both agents (median 1.28 vs 1.04 mg/kg total), whereas Connor's own TIVA reference cases were mostly unparalysed neuromonitoring cases.
 
 ## What would count against the finding
 H1 not significant, or a difference in medians below 5 points (the threshold set in the first test). H3 not supported would mean the earlier mechanism did not reproduce. Each will be reported as plainly as a positive result.
