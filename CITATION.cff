@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. If you use OpenIBIS-R or OpenBSR, please also cite the Connor papers listed under references, whose algorithms they implement."
+title: "OpenAnaesthesia Monitor (OAM)"
+abstract: >-
+  An open, inspectable research platform for neurophysiological monitoring in
+  anaesthesia, including OpenIBIS-R and OpenBSR (streaming, verified
+  implementations of Connor's open BIS-type index and burst-suppression
+  algorithms), spectral and signal-quality measures, readers for BIS monitor
+  exports, VitalDB and EDF, and tools for patient-level agreement analysis.
+  Research software; not a medical device.
+type: software
+authors:
+  - family-names: Humphreys
+    given-names: Alice
+    orcid: "https://orcid.org/0000-0002-0266-6530"
+    affiliation: "University Hospitals Plymouth NHS Trust"
+repository-code: "https://github.com/transatracurium/openanaesthesia-monitor"
+license: GPL-3.0-or-later
+version: "0.2.0-alpha1"
+keywords:
+  - anaesthesia
+  - electroencephalography
+  - depth of anaesthesia
+  - bispectral index
+  - burst suppression
+  - open-source medical research software
+references:
+  - type: article
+    authors:
+      - family-names: Connor
+        given-names: Christopher W.
+    title: "Open reimplementation of the BIS algorithms for depth of anesthesia"
+    journal: "Anesthesia & Analgesia"
+    year: 2022
+    volume: 135
+    start: 855
+    end: 864
+    doi: "10.1213/ANE.0000000000006119"
+  - type: article
+    authors:
+      - family-names: Connor
+        given-names: Christopher W.
+    title: "OpenBSR: an open algorithm for burst suppression rate concordant with the BIS monitor"
+    journal: "Anesthesia & Analgesia"
+    year: 2025
+    volume: 140
+    start: 220
+    end: 223
+    doi: "10.1213/ANE.0000000000007141"

@@ -1,0 +1,35 @@
+{
+  "title": "OpenAnaesthesia Monitor (OAM)",
+  "upload_type": "software",
+  "description": "An open, inspectable research platform for neurophysiological monitoring in anaesthesia, including OpenIBIS-R and OpenBSR (streaming, verified implementations of Connor's open BIS-type index and burst-suppression algorithms), spectral and signal-quality measures, readers for BIS monitor exports, VitalDB and EDF, and tools for patient-level agreement analysis. Research software; not a medical device. Connor's MATLAB listings in reference/connor2022/ are included for cross-checking under their own notice, not the GPL.",
+  "creators": [
+    {
+      "name": "Humphreys, Alice",
+      "orcid": "0000-0002-0266-6530",
+      "affiliation": "University Hospitals Plymouth NHS Trust"
+    }
+  ],
+  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "anaesthesia",
+    "electroencephalography",
+    "depth of anaesthesia",
+    "bispectral index",
+    "burst suppression",
+    "open-source medical research software"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1213/ANE.0000000000006119",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1213/ANE.0000000000007141",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    }
+  ]
+}
