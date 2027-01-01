@@ -1,5 +1,7 @@
 # OpenAnaesthesia Monitor (OAM)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25870205.svg)](https://doi.org/10.5281/zenodo.25870205)
+
 An open, inspectable platform for neurophysiological monitoring in anaesthesia and critical care. Every number on the screen should be traceable to a signal, a documented processing step, a published method and a versioned implementation, and every algorithm is governed through a documented lifecycle (algorithmovigilance).
 
 > **Research software. Not a medical device.** OAM has no regulatory approval and must not be used to guide patient care. Nothing it displays, including OpenIBIS-R and the depth stage, is evidence that a patient is unconscious. The OpenBCI Cyton board used for acquisition is a non-medical research board; do not connect it to a person outside an approved research and ethics framework.
@@ -100,7 +102,7 @@ These licences cover what this project's contributors wrote. They do not grant r
 
 ## Citing OAM
 
-If you use OAM, please cite it using [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it); a Zenodo DOI will be added with the first release. If you use OpenIBIS-R or OpenBSR, please also cite Connor (2022) and Connor (2025), whose algorithms they implement.
+If you use OAM, please cite it using [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it). The Zenodo DOI [10.5281/zenodo.25870205](https://doi.org/10.5281/zenodo.25870205) always points to the latest release; each release also has its own DOI (v0.2.0-alpha1: [10.5281/zenodo.25870206](https://doi.org/10.5281/zenodo.25870206)). If you use OpenIBIS-R or OpenBSR, please also cite Connor (2022) and Connor (2025), whose algorithms they implement.
 
 ## Contributing
 

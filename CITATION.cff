@@ -14,6 +14,14 @@ authors:
     given-names: Alice
     orcid: "https://orcid.org/0000-0002-0266-6530"
     affiliation: "University Hospitals Plymouth NHS Trust"
+doi: "10.5281/zenodo.25870205"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25870205"
+    description: "Concept DOI: all versions, resolves to the latest release"
+  - type: doi
+    value: "10.5281/zenodo.25870206"
+    description: "Version DOI for v0.2.0-alpha1"
 repository-code: "https://github.com/transatracurium/openanaesthesia-monitor"
 license: GPL-3.0-or-later
 version: "0.2.0-alpha1"
