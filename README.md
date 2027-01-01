@@ -86,10 +86,11 @@ Algorithms are meant to pass through a fixed lifecycle (concept, specification, 
 | Software (`oam/`, `tests/`) | GNU General Public License v3.0 or later (GPL-3.0-or-later) | [LICENSE](LICENSE) |
 | Documents (`docs/`, including the specification, governance, philosophy and OpenIBIS-R documents, the setup guides and the hardware diagram) | Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) | [LICENSE-DOCS.txt](LICENSE-DOCS.txt) |
 | Future hardware designs (none yet) | CERN-OHL-S-2.0 (strongly reciprocal), to be added with the first design files | |
+| Connor's MATLAB listings (`reference/connor2022/openibis.m`, `openBSR.m`) | **Not covered by this project's licences.** Transcribed from published papers for the Octave cross-check, with the author's permission for academic use with citation | [reference/connor2022/NOTICE.md](reference/connor2022/NOTICE.md) |
 
-All three are copyleft: modified versions that you distribute must be offered under the same terms. The Qt bindings used by the dashboard (PyQt6) are themselves GPL-licensed, which is consistent with this choice.
+The three project licences are all copyleft: modified versions that you distribute must be offered under the same terms. The Qt bindings used by the dashboard (PyQt6) are themselves GPL-licensed, which is consistent with this choice.
 
-These licences cover what this project's contributors wrote. They do not grant rights in material that others own. In particular, the OpenIBIS-R code was written from the listing printed in Connor (2022), and permission to redistribute a port of that listing has not been independently confirmed: see [THIRD_PARTY.md](THIRD_PARTY.md). The licences give no warranty, and this software is not a medical device.
+These licences cover what this project's contributors wrote. They do not grant rights in material that others own. In particular, OpenIBIS-R and OpenBSR were written from the listings printed in Connor (2022) and Connor (2025), with the author's permission; the listings themselves, transcribed in `reference/connor2022/`, carry their own notice. See [THIRD_PARTY.md](THIRD_PARTY.md). The licences give no warranty, and this software is not a medical device.
 
 ## References
 

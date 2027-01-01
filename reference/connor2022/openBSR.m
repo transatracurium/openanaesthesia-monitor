@@ -4,6 +4,7 @@
 % (PMC11649468) on 13 Dec 2026, for academic use with citation as the author permits
 % (email, 12 Dec 2026). The original comments are omitted; nothing else is changed.
 % Published line numbers are in the trailing comments for proof-reading.
+% Not covered by this repository's GPL: see NOTICE.md in this folder. Cite the paper above.
 function [BSR,BSRmap] = openBSR(eeg)                                            % 1
 [Fs,stride] = deal(128,0.5);                                                    % 2
 [N,nStride] = nEpochs(eeg,Fs,stride);                                           % 3

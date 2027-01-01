@@ -4,6 +4,7 @@
 % academic use with citation, as the author permits (email, 12 Dec 2026). The original
 % line-by-line comments are omitted; nothing else is changed. Line numbers in the
 % published Table are given in the trailing comments for checking.
+% Not covered by this repository's GPL: see NOTICE.md in this folder. Cite the paper above.
 function depthOfAnesthesia = openibis(eeg)                                      % 1
 [Fs,stride]       = deal(128,0.5);                                              % 2
 [BSRmap,BSR]      = suppression(eeg,Fs,stride);                                 % 3
