@@ -6,8 +6,11 @@ with two rules taken from Narcotrend's adaptation of Kugler's scheme. Not shown 
 not tested. Added 1 Jan 2027 at the project lead's request.
 
 Source of the two rules: a teaching slide of Narcotrend's stage table (31 Dec 2026), confirmed by
-the project lead as Narcotrend's adaptation of Kugler, not Kugler's own scheme; consistent with the
-Narcotrend (NCT) column of Doenicke, Kugler et al., Anesth Analg 2007;105:982-92, Table 1. They are Narcotrend's definitions, and any
+the project lead as Narcotrend's adaptation of Kugler, not Kugler's own scheme. Its D (delta up to
+30/50/80 %) and F0/F1 match the Narcotrend (NCT) column of Doenicke, Kugler et al., Anesth Analg
+2007;105:982-92, Table 1; its C (high theta with delta below 30 %/50 %) is from the slide alone (the
+NCT column as summarised in the Project gives C as high theta 30 %/50 %/continuous). Source
+references for the slide not yet known. They are Narcotrend's definitions, and any
 stage computed with them is "Kugler-type (Narcotrend definitions for C/D and F)".
 
 RULE 1 - C versus D by dominance. Narcotrend's table gives C0/C1 as high-amplitude theta with
