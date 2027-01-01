@@ -43,16 +43,11 @@ The prospective data collection study (OAM-DATA, `OAM_DATA_prospective_data_coll
 
 **Gap:** no open dataset found has the full NOL input set (PPG, skin conductance, temperature, accelerometry) alongside reference NOL values. The nociception index can be developed on open data against surrogate labels such as noxious stimulus events (intubation, incision) and drug concentrations. Calibrating it against reference NOL values would need prospective data or a partnership with an existing NOL study group. Martini et al. (Anesthesiology 2015) state that their raw data are available from the corresponding author.
 
-## Potential NOL collaborators (as of 1 Dec 2026)
-| Group | Key people | Focus | Why relevant |
-|---|---|---|---|
-| Université de Montréal / Maisonneuve-Rosemont Hospital | Philippe Richebé, Louis Morisson | Many NOL RCTs (NOLGYN, NOLint, EsmoNOL, BIS+NOL); machine-learning work with Polytechnique Montréal | Largest intraoperative NOL datasets, and experience combining NOL with BIS |
-| Leiden University Medical Center (Netherlands) | Albert Dahan, Martijn Boon, Marieke Niesters, Fleur Meijer, Imeen van der Wal | NOL-guided fentanyl and remifentanil RCTs; NOL in the ICU; Martini 2015 validation study | Strong pharmacology and PK/PD modelling (Erik Olofsen); RCT datasets with drug dosing |
-| McGill University (Montreal) | Céline Gélinas (CPOT developer) | Validating NOL for ICU pain | Labels for awake and ICU patients (self-report, CPOT) |
-| Israel | Ruth Edry (co-author on NOL development), Yaacov Gozal | NOL development and early trials | Close to the algorithm's origins; probably tied to Medasense |
-| Others | Université Libre de Bruxelles; Lithuanian University of Health Sciences (Kaunas) | Smaller NOL studies | Possible extra data |
+## Potential NOL collaborators
+
+Research groups with published NOL datasets exist in Canada, the Netherlands, Israel, Belgium and Lithuania. The list of groups and people the project may approach is kept privately by the project lead, not in this public repository.
 
 **Caveats:**
-- No UK NOL research groups were found.
+- No UK NOL research groups were found (as of 1 Dec 2026).
 - NOL research data is generally "not publicly available". Groups may be bound by agreements with the manufacturer that limit sharing raw signals for building an independent open index. Ask about this early.
 - Frame the collaboration as an independent, transparent validation, as Connor did for openibis, rather than as copying NOL.
